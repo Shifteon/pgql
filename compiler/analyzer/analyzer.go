@@ -36,6 +36,7 @@ const (
 	UnkownGrain GrainLevel = iota
 	GrainAggregate
 	GrainScalar
+	GrainMixed
 )
 
 type IdenitifierType int
@@ -46,6 +47,7 @@ const (
 	IdenitifierPred
 )
 
+// TODO: Can I make it so the order of letters does not matter?
 // all of the valid team options
 var teams = []string{"ictb", "itb", "icb", "ctb", "ict", "ib", "ic", "it"}
 
@@ -111,6 +113,9 @@ func Analyze(tree antlr.ParseTree) (Analyzer, error) {
 		Projections: make([]Projection, 0),
 	}
 	result := analyzer.Visit(tree).(result)
+	// TODO: Instead of just returning an error I should create a Diagnostics struct for errors and warnings
+	// additionally, instead of return fail() I can collect a list of diagnostics and write code in a way that it will try to
+	// continue instead of returning early. This will be important for an LSP later on
 	return analyzer, result.err
 }
 
@@ -450,7 +455,12 @@ func (a *Analyzer) GetPredicateGrainLevel(ctx *parser.PredicateContext) GrainLev
 	} else if ctx.LOGICALOR() != nil || ctx.LOGICALAND() != nil {
 		leftGrainLevel := a.GetPredicateGrainLevel(ctx.Predicate(0).(*parser.PredicateContext))
 		rightGrainLevel := a.GetPredicateGrainLevel(ctx.Predicate(1).(*parser.PredicateContext))
-		if leftGrainLevel == GrainAggregate || rightGrainLevel == GrainAggregate {
+
+		if ctx.LOGICALAND() != nil {
+			if leftGrainLevel != rightGrainLevel || leftGrainLevel == GrainMixed || rightGrainLevel == GrainMixed {
+				grainLevel = GrainMixed
+			}
+		} else if leftGrainLevel == GrainAggregate || rightGrainLevel == GrainAggregate {
 			grainLevel = GrainAggregate
 		}
 	}

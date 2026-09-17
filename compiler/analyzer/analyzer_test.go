@@ -1,108 +1,13 @@
 package analyzer
 
 import (
+	"pubql/compiler/internal/testutil"
 	"pubql/compiler/parser"
 	"strings"
 	"testing"
 
-	"github.com/antlr4-go/antlr/v4"
-	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 )
-
-func buildStream(input string) *antlr.CommonTokenStream {
-	inputStream := antlr.NewInputStream(input)
-	lexer := parser.NewpgqlLexer(inputStream)
-	stream := antlr.NewCommonTokenStream(lexer, antlr.TokenDefaultChannel)
-	return stream
-}
-
-func createStatementContext(input string) *parser.StatementContext {
-	stream := buildStream(input)
-	p := parser.NewpgqlParser(stream)
-	ctx := p.Statement()
-	stmtCtx, _ := ctx.(*parser.StatementContext)
-	return stmtCtx
-}
-
-func createForContext(input string) *parser.ForClauseContext {
-	stream := buildStream(input)
-	p := parser.NewpgqlParser(stream)
-	ctx := p.ForClause()
-	forCtx, _ := ctx.(*parser.ForClauseContext)
-	return forCtx
-}
-
-func createByContext(input string) *parser.ByClauseContext {
-	stream := buildStream(input)
-	p := parser.NewpgqlParser(stream)
-	ctx := p.ByClause()
-	byCtx, _ := ctx.(*parser.ByClauseContext)
-	return byCtx
-}
-
-func createShowContext(input string) *parser.ShowClauseContext {
-	stream := buildStream(input)
-	p := parser.NewpgqlParser(stream)
-	ctx := p.ShowClause()
-	showCtx, _ := ctx.(*parser.ShowClauseContext)
-	return showCtx
-}
-
-func createShowFragmentContext(input string) *parser.ShowFragmentContext {
-	stream := buildStream(input)
-	p := parser.NewpgqlParser(stream)
-	ctx := p.ShowFragment()
-	fragCtx, _ := ctx.(*parser.ShowFragmentContext)
-	return fragCtx
-}
-
-func createWhereContext(input string) *parser.WhereClauseContext {
-	stream := buildStream(input)
-	p := parser.NewpgqlParser(stream)
-	ctx := p.WhereClause()
-	whereCtx, _ := ctx.(*parser.WhereClauseContext)
-	return whereCtx
-}
-
-func createPredicateContext(input string) *parser.PredicateContext {
-	stream := buildStream(input)
-	p := parser.NewpgqlParser(stream)
-	ctx := p.Predicate()
-	predCtx, _ := ctx.(*parser.PredicateContext)
-	return predCtx
-}
-
-func createExprContext(expr string) *parser.ExprContext {
-	stream := buildStream(expr)
-	p := parser.NewpgqlParser(stream)
-	ctx := p.Expr()
-	exprCtx, _ := ctx.(*parser.ExprContext)
-	return exprCtx
-}
-
-func createScopeContext(scope string) *parser.ScopeContext {
-	stream := buildStream(scope)
-	p := parser.NewpgqlParser(stream)
-	ctx := p.Scope()
-	scopeCtx, _ := ctx.(*parser.ScopeContext)
-	return scopeCtx
-}
-
-func createSortByContext(input string) *parser.SortByClauseContext {
-	stream := buildStream(input)
-	p := parser.NewpgqlParser(stream)
-	ctx := p.SortByClause()
-	sortCtx, _ := ctx.(*parser.SortByClauseContext)
-	return sortCtx
-}
-
-func assertEquality(t *testing.T, a any, b any, opts ...cmp.Option) {
-	t.Helper()
-	if diff := cmp.Diff(a, b, opts...); diff != "" {
-		t.Errorf("Mismatch (-expected +got):\n%s", diff)
-	}
-}
 
 func assertResult(t *testing.T, res any, expectedMsg string) {
 	t.Helper()
@@ -135,29 +40,29 @@ func TestForClause(t *testing.T) {
 	testCases := []forTestCase{
 		{
 			name:            "valid team",
-			input:           createForContext("for team ic"),
+			input:           testutil.CreateForContext("for team ic"),
 			expectedGrain:   Grain{BaseDimension: TeamDimension, BaseDimensionValue: "ic"},
 			expectedMessage: "",
 		},
 		{
 			name:            "valid player",
-			input:           createForContext("for player ben"),
+			input:           testutil.CreateForContext("for player ben"),
 			expectedGrain:   Grain{BaseDimension: PlayerDimension, BaseDimensionValue: "ben"},
 			expectedMessage: "",
 		},
 		{
 			name:            "invalid dimension",
-			input:           createForContext("for win ic"),
+			input:           testutil.CreateForContext("for win ic"),
 			expectedMessage: "Invalid dimension used in the FOR clause!",
 		},
 		{
 			name:            "invalid team",
-			input:           createForContext("for team i"),
+			input:           testutil.CreateForContext("for team i"),
 			expectedMessage: "Unrecognized team i. Expected one of",
 		},
 		{
 			name:            "invalid player",
-			input:           createForContext("for player p"),
+			input:           testutil.CreateForContext("for player p"),
 			expectedMessage: "Unrecognized player p. Expected one of",
 		},
 	}
@@ -168,7 +73,7 @@ func TestForClause(t *testing.T) {
 			res := a.VisitForClause(tc.input)
 			assertResult(t, res, tc.expectedMessage)
 			if tc.expectedMessage == "" {
-				assertEquality(t, tc.expectedGrain, a.Grain)
+				testutil.AssertEquality(t, tc.expectedGrain, a.Grain)
 			}
 		})
 	}
@@ -187,7 +92,7 @@ func TestByClause(t *testing.T) {
 	testCases := []byTestCase{
 		{
 			name:  "valid single dimension",
-			input: createByContext("by player"),
+			input: testutil.CreateByContext("by player"),
 			a: Analyzer{
 				Grain: Grain{BaseDimension: TeamDimension, BaseDimensionValue: "ic"},
 			},
@@ -201,7 +106,7 @@ func TestByClause(t *testing.T) {
 		},
 		{
 			name:  "valid two dimensions",
-			input: createByContext("by player, game"),
+			input: testutil.CreateByContext("by player, game"),
 			a: Analyzer{
 				Grain: Grain{BaseDimension: TeamDimension, BaseDimensionValue: "ic"},
 			},
@@ -215,7 +120,7 @@ func TestByClause(t *testing.T) {
 		},
 		{
 			name:  "valid player with game refinement",
-			input: createByContext("by game"),
+			input: testutil.CreateByContext("by game"),
 			a: Analyzer{
 				Grain: Grain{BaseDimension: PlayerDimension, BaseDimensionValue: "ben"},
 			},
@@ -229,7 +134,7 @@ func TestByClause(t *testing.T) {
 		},
 		{
 			name:  "invalid dimension",
-			input: createByContext("by date"),
+			input: testutil.CreateByContext("by date"),
 			a: Analyzer{
 				Grain: Grain{BaseDimension: TeamDimension, BaseDimensionValue: "ic"},
 			},
@@ -237,7 +142,7 @@ func TestByClause(t *testing.T) {
 		},
 		{
 			name:  "team already in for",
-			input: createByContext("by team"),
+			input: testutil.CreateByContext("by team"),
 			a: Analyzer{
 				Grain: Grain{BaseDimension: TeamDimension, BaseDimensionValue: "ic"},
 			},
@@ -245,7 +150,7 @@ func TestByClause(t *testing.T) {
 		},
 		{
 			name:  "player already in for",
-			input: createByContext("by player"),
+			input: testutil.CreateByContext("by player"),
 			a: Analyzer{
 				Grain: Grain{BaseDimension: PlayerDimension, BaseDimensionValue: "ben"},
 			},
@@ -253,7 +158,7 @@ func TestByClause(t *testing.T) {
 		},
 		{
 			name:  "game used twice",
-			input: createByContext("by game, game"),
+			input: testutil.CreateByContext("by game, game"),
 			a: Analyzer{
 				Grain: Grain{BaseDimension: TeamDimension, BaseDimensionValue: "ic"},
 			},
@@ -261,7 +166,7 @@ func TestByClause(t *testing.T) {
 		},
 		{
 			name:  "team used twice",
-			input: createByContext("by team, team"),
+			input: testutil.CreateByContext("by team, team"),
 			a: Analyzer{
 				Grain: Grain{BaseDimension: PlayerDimension, BaseDimensionValue: "ben"},
 			},
@@ -269,7 +174,7 @@ func TestByClause(t *testing.T) {
 		},
 		{
 			name:  "player used twice",
-			input: createByContext("by player, player"),
+			input: testutil.CreateByContext("by player, player"),
 			a: Analyzer{
 				Grain: Grain{BaseDimension: TeamDimension, BaseDimensionValue: "ic"},
 			},
@@ -283,8 +188,8 @@ func TestByClause(t *testing.T) {
 			res := a.VisitByClause(tc.input)
 			assertResult(t, res, tc.expectedMessage)
 			if tc.expectedMessage == "" {
-				assertEquality(t, tc.expectedGrain, a.Grain)
-				assertEquality(t, tc.expectedScalar, a.IsScalar)
+				testutil.AssertEquality(t, tc.expectedGrain, a.Grain)
+				testutil.AssertEquality(t, tc.expectedScalar, a.IsScalar)
 			}
 		})
 	}
@@ -304,7 +209,7 @@ func TestShowClause(t *testing.T) {
 	testCases := []showTestCase{
 		{
 			name:  "valid show simple measure",
-			input: createShowContext("show kills"),
+			input: testutil.CreateShowContext("show kills"),
 			a: Analyzer{
 				Identifiers: make(map[string]IdentifierValue),
 			},
@@ -316,7 +221,7 @@ func TestShowClause(t *testing.T) {
 		},
 		{
 			name:  "sequential function",
-			input: createShowContext("show running kills"),
+			input: testutil.CreateShowContext("show running kills"),
 			a: Analyzer{
 				Identifiers: make(map[string]IdentifierValue),
 			},
@@ -328,7 +233,7 @@ func TestShowClause(t *testing.T) {
 		},
 		{
 			name:  "aggregate in non-scalar",
-			input: createShowContext("show max kills"),
+			input: testutil.CreateShowContext("show max kills"),
 			a: Analyzer{
 				IsScalar:    false,
 				Identifiers: make(map[string]IdentifierValue),
@@ -340,7 +245,7 @@ func TestShowClause(t *testing.T) {
 		},
 		{
 			name:  "aggregate in scalar",
-			input: createShowContext("show average kills"),
+			input: testutil.CreateShowContext("show average kills"),
 			a: Analyzer{
 				IsScalar:    true,
 				Identifiers: make(map[string]IdentifierValue),
@@ -349,7 +254,7 @@ func TestShowClause(t *testing.T) {
 		},
 		{
 			name:  "identifiers defined in show",
-			input: createShowContext("show (5 + 5) yep"),
+			input: testutil.CreateShowContext("show (5 + 5) yep"),
 			a: Analyzer{
 				Identifiers: make(map[string]IdentifierValue),
 			},
@@ -369,7 +274,7 @@ func TestShowClause(t *testing.T) {
 		},
 		{
 			name:  "duplicate identifier",
-			input: createShowContext("show (5 + 5) yep, (2 - 3) yep"),
+			input: testutil.CreateShowContext("show (5 + 5) yep, (2 - 3) yep"),
 			a: Analyzer{
 				Identifiers: make(map[string]IdentifierValue),
 			},
@@ -377,7 +282,7 @@ func TestShowClause(t *testing.T) {
 		},
 		{
 			name:  "predicate defined in show",
-			input: createShowContext("show (5 > 5) yep"),
+			input: testutil.CreateShowContext("show (5 > 5) yep"),
 			a: Analyzer{
 				Identifiers: make(map[string]IdentifierValue),
 			},
@@ -397,7 +302,7 @@ func TestShowClause(t *testing.T) {
 		},
 		{
 			name:  "scope in show fragment",
-			input: createShowContext("show ben:kills"),
+			input: testutil.CreateShowContext("show ben:kills"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -417,10 +322,10 @@ func TestShowClause(t *testing.T) {
 		},
 		{
 			name:  "reference existing identifier in show",
-			input: createShowContext("show yep"),
+			input: testutil.CreateShowContext("show yep"),
 			a: Analyzer{
 				Identifiers: map[string]IdentifierValue{
-					"yep": {Expr: Expression{ExprCtx: createExprContext("5 + 5")}, Type: IdenitifierExpr},
+					"yep": {Expr: Expression{ExprCtx: testutil.CreateExprContext("5 + 5")}, Type: IdenitifierExpr},
 				},
 			},
 			checkIdentifiers: func(t *testing.T, a *Analyzer) {
@@ -435,7 +340,7 @@ func TestShowClause(t *testing.T) {
 		},
 		{
 			name:  "reference undeclared identifier in show",
-			input: createShowContext("show nope"),
+			input: testutil.CreateShowContext("show nope"),
 			a: Analyzer{
 				Identifiers: make(map[string]IdentifierValue),
 			},
@@ -443,7 +348,7 @@ func TestShowClause(t *testing.T) {
 		},
 		{
 			name:  "invalid expression with undeclared identifier",
-			input: createShowContext("show (nope > 5) yep"),
+			input: testutil.CreateShowContext("show (nope > 5) yep"),
 			a: Analyzer{
 				Identifiers: make(map[string]IdentifierValue),
 			},
@@ -451,7 +356,7 @@ func TestShowClause(t *testing.T) {
 		},
 		{
 			name:  "invalid expression with aggregate in scalar",
-			input: createShowContext("show (average kills / 5) avg"),
+			input: testutil.CreateShowContext("show (average kills / 5) avg"),
 			a: Analyzer{
 				IsScalar:    true,
 				Identifiers: make(map[string]IdentifierValue),
@@ -466,10 +371,10 @@ func TestShowClause(t *testing.T) {
 			res := a.VisitShowClause(tc.input)
 			assertResult(t, res, tc.expectedMessage)
 			if tc.expectedMessage == "" {
-				assertEquality(t, tc.expectedSequential, a.IsSequential)
+				testutil.AssertEquality(t, tc.expectedSequential, a.IsSequential)
 				if len(tc.expectedProjections) > 0 {
 					ignoreContexts := cmpopts.IgnoreFields(Projection{}, "Expression", "Predicate", "Scope")
-					assertEquality(t, tc.expectedProjections, a.Projections, ignoreContexts)
+					testutil.AssertEquality(t, tc.expectedProjections, a.Projections, ignoreContexts)
 				}
 				if tc.checkIdentifiers != nil {
 					tc.checkIdentifiers(t, &a)
@@ -490,23 +395,23 @@ func TestExpr(t *testing.T) {
 	testCases := []exprTestCase{
 		{
 			name:            "valid binary arithmetic",
-			input:           createExprContext("kills / damage"),
+			input:           testutil.CreateExprContext("kills / damage"),
 			a:               Analyzer{},
 			expectedMessage: "",
 		},
 		{
 			name:  "declared identifier in expr",
-			input: createExprContext("yep + 10"),
+			input: testutil.CreateExprContext("yep + 10"),
 			a: Analyzer{
 				Identifiers: map[string]IdentifierValue{
-					"yep": {Expr: Expression{ExprCtx: createExprContext("5 + 5")}},
+					"yep": {Expr: Expression{ExprCtx: testutil.CreateExprContext("5 + 5")}},
 				},
 			},
 			expectedMessage: "",
 		},
 		{
 			name:  "undeclared identifier in expr",
-			input: createExprContext("nope + 10"),
+			input: testutil.CreateExprContext("nope + 10"),
 			a: Analyzer{
 				Identifiers: make(map[string]IdentifierValue),
 			},
@@ -514,7 +419,7 @@ func TestExpr(t *testing.T) {
 		},
 		{
 			name:  "aggregate in scalar mode",
-			input: createExprContext("average damage"),
+			input: testutil.CreateExprContext("average damage"),
 			a: Analyzer{
 				IsScalar: true,
 			},
@@ -522,7 +427,7 @@ func TestExpr(t *testing.T) {
 		},
 		{
 			name:  "aggregate in non-scalar mode",
-			input: createExprContext("average damage"),
+			input: testutil.CreateExprContext("average damage"),
 			a: Analyzer{
 				IsScalar: false,
 			},
@@ -530,7 +435,7 @@ func TestExpr(t *testing.T) {
 		},
 		{
 			name:  "valid scope in expr",
-			input: createExprContext("ben:kills + 1"),
+			input: testutil.CreateExprContext("ben:kills + 1"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -541,7 +446,7 @@ func TestExpr(t *testing.T) {
 		},
 		{
 			name:  "invalid scope in expr",
-			input: createExprContext("ben:kills + 1"),
+			input: testutil.CreateExprContext("ben:kills + 1"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -573,7 +478,7 @@ func TestScope(t *testing.T) {
 	testCases := []scopeTestCase{
 		{
 			name:  "valid team scope player on team",
-			input: createScopeContext("ben:kills"),
+			input: testutil.CreateScopeContext("ben:kills"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -584,7 +489,7 @@ func TestScope(t *testing.T) {
 		},
 		{
 			name:  "valid team scope with g identifier",
-			input: createScopeContext("g:damage"),
+			input: testutil.CreateScopeContext("g:damage"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -595,7 +500,7 @@ func TestScope(t *testing.T) {
 		},
 		{
 			name:  "team and team invalid player identifier",
-			input: createScopeContext("ib:kills"),
+			input: testutil.CreateScopeContext("ib:kills"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -606,7 +511,7 @@ func TestScope(t *testing.T) {
 		},
 		{
 			name:  "invalid player identifier",
-			input: createScopeContext("nope:kills"),
+			input: testutil.CreateScopeContext("nope:kills"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -617,7 +522,7 @@ func TestScope(t *testing.T) {
 		},
 		{
 			name:  "team does not have player",
-			input: createScopeContext("ben:kills"),
+			input: testutil.CreateScopeContext("ben:kills"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -628,7 +533,7 @@ func TestScope(t *testing.T) {
 		},
 		{
 			name:  "player statement with scope in show clause",
-			input: createScopeContext("g:kills"),
+			input: testutil.CreateScopeContext("g:kills"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      PlayerDimension,
@@ -640,7 +545,7 @@ func TestScope(t *testing.T) {
 		},
 		{
 			name:  "player statement with invalid scope type",
-			input: createScopeContext("ic:kills"),
+			input: testutil.CreateScopeContext("ic:kills"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      PlayerDimension,
@@ -652,7 +557,7 @@ func TestScope(t *testing.T) {
 		},
 		{
 			name:  "player statement with valid g scope in where clause",
-			input: createScopeContext("g:kills"),
+			input: testutil.CreateScopeContext("g:kills"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      PlayerDimension,
@@ -664,7 +569,7 @@ func TestScope(t *testing.T) {
 		},
 		{
 			name:  "player statement with aggregate in scope",
-			input: createScopeContext("g:average kills"),
+			input: testutil.CreateScopeContext("g:average kills"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      PlayerDimension,
@@ -676,7 +581,7 @@ func TestScope(t *testing.T) {
 		},
 		{
 			name:  "aggregate in scalar outside g scope",
-			input: createScopeContext("ben:average kills"),
+			input: testutil.CreateScopeContext("ben:average kills"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -688,7 +593,7 @@ func TestScope(t *testing.T) {
 		},
 		{
 			name:  "scope in show with game dimension sets scalar",
-			input: createScopeContext("ben:kills"),
+			input: testutil.CreateScopeContext("ben:kills"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -703,7 +608,7 @@ func TestScope(t *testing.T) {
 		},
 		{
 			name:            "unknown base dimension fatal error",
-			input:           createScopeContext("g:kills"),
+			input:           testutil.CreateScopeContext("g:kills"),
 			a:               Analyzer{},
 			expectedMessage: "Fatal error! Somehow there is no dimension in the FOR!",
 		},
@@ -715,7 +620,7 @@ func TestScope(t *testing.T) {
 			res := a.VisitScope(tc.input)
 			assertResult(t, res, tc.expectedMessage)
 			if tc.expectedMessage == "" && tc.expectedScalar {
-				assertEquality(t, true, a.IsScalar)
+				testutil.AssertEquality(t, true, a.IsScalar)
 			}
 		})
 	}
@@ -732,13 +637,13 @@ func TestPredicate(t *testing.T) {
 	testCases := []predicateTestCase{
 		{
 			name:            "comparison predicate",
-			input:           createPredicateContext("kills > 2"),
+			input:           testutil.CreatePredicateContext("kills > 2"),
 			a:               Analyzer{},
 			expectedMessage: "",
 		},
 		{
 			name:  "comparison predicate with undeclared identifier",
-			input: createPredicateContext("nope > 2"),
+			input: testutil.CreatePredicateContext("nope > 2"),
 			a: Analyzer{
 				Identifiers: make(map[string]IdentifierValue),
 			},
@@ -746,25 +651,25 @@ func TestPredicate(t *testing.T) {
 		},
 		{
 			name:            "logical not predicate",
-			input:           createPredicateContext("not assists = 6"),
+			input:           testutil.CreatePredicateContext("not assists = 6"),
 			a:               Analyzer{},
 			expectedMessage: "",
 		},
 		{
 			name:            "parenthesized logical predicate",
-			input:           createPredicateContext("(rescues != 2 or damage >= 900) and kills <= 3"),
+			input:           testutil.CreatePredicateContext("(rescues != 2 or damage >= 900) and kills <= 3"),
 			a:               Analyzer{},
 			expectedMessage: "",
 		},
 		{
 			name:            "logical and predicate",
-			input:           createPredicateContext("kills > 2 and damage < 100"),
+			input:           testutil.CreatePredicateContext("kills > 2 and damage < 100"),
 			a:               Analyzer{},
 			expectedMessage: "",
 		},
 		{
 			name:  "logical or same grain aggregate level",
-			input: createPredicateContext("kills > 2 or damage < 100"),
+			input: testutil.CreatePredicateContext("kills > 2 or damage < 100"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -776,7 +681,7 @@ func TestPredicate(t *testing.T) {
 		},
 		{
 			name:  "logical or mismatched grain level without game dimension",
-			input: createPredicateContext("ben:kills > 2 or damage < 100"),
+			input: testutil.CreatePredicateContext("ben:kills > 2 or damage < 100"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -788,7 +693,7 @@ func TestPredicate(t *testing.T) {
 		},
 		{
 			name:  "logical or same grain scalar level without game dimension",
-			input: createPredicateContext("ben:kills > 2 or isaac:damage < 100"),
+			input: testutil.CreatePredicateContext("ben:kills > 2 or isaac:damage < 100"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -800,7 +705,7 @@ func TestPredicate(t *testing.T) {
 		},
 		{
 			name:  "logical or same grain scalar level with g scope without game dimension",
-			input: createPredicateContext("ben:kills > 2 or g:damage < 100"),
+			input: testutil.CreatePredicateContext("ben:kills > 2 or g:damage < 100"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -812,7 +717,7 @@ func TestPredicate(t *testing.T) {
 		},
 		{
 			name:  "logical or mismatched grain level with game dimension permitted",
-			input: createPredicateContext("ben:kills > 2 or damage < 100"),
+			input: testutil.CreatePredicateContext("ben:kills > 2 or damage < 100"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -824,7 +729,7 @@ func TestPredicate(t *testing.T) {
 		},
 		{
 			name:  "logical or nested mismatched grains",
-			input: createPredicateContext("ben: kills > 4 and damage < 200 or damage > 3 or ben:kills < 3"),
+			input: testutil.CreatePredicateContext("ben: kills > 4 and damage < 200 or damage > 3 or ben:kills < 3"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -848,7 +753,7 @@ func TestPredicate(t *testing.T) {
 func TestWhereClause(t *testing.T) {
 	t.Run("valid where clause sets current clause", func(t *testing.T) {
 		a := Analyzer{}
-		res := a.VisitWhereClause(createWhereContext("where kills > 2"))
+		res := a.VisitWhereClause(testutil.CreateWhereContext("where kills > 2"))
 		assertResult(t, res, "")
 	})
 
@@ -856,7 +761,7 @@ func TestWhereClause(t *testing.T) {
 		a := Analyzer{
 			Identifiers: make(map[string]IdentifierValue),
 		}
-		res := a.VisitWhereClause(createWhereContext("where nope > 2"))
+		res := a.VisitWhereClause(testutil.CreateWhereContext("where nope > 2"))
 		assertResult(t, res, "Undeclared identifer: \"nope\"")
 	})
 }
@@ -864,13 +769,13 @@ func TestWhereClause(t *testing.T) {
 func TestSortByClause(t *testing.T) {
 	t.Run("valid sort by", func(t *testing.T) {
 		a := Analyzer{}
-		res := a.VisitSortByClause(createSortByContext("sort by kills desc"))
+		res := a.VisitSortByClause(testutil.CreateSortByContext("sort by kills desc"))
 		assertResult(t, res, "")
 	})
 
 	t.Run("valid multiple sort by", func(t *testing.T) {
 		a := Analyzer{}
-		res := a.VisitSortByClause(createSortByContext("sort by kills desc, damage asc"))
+		res := a.VisitSortByClause(testutil.CreateSortByContext("sort by kills desc, damage asc"))
 		assertResult(t, res, "")
 	})
 
@@ -878,7 +783,7 @@ func TestSortByClause(t *testing.T) {
 		a := Analyzer{
 			Identifiers: make(map[string]IdentifierValue),
 		}
-		res := a.VisitSortByClause(createSortByContext("sort by nope desc"))
+		res := a.VisitSortByClause(testutil.CreateSortByContext("sort by nope desc"))
 		assertResult(t, res, "Undeclared identifer: \"nope\"")
 	})
 }
@@ -933,7 +838,7 @@ func TestGetExpressionGrainLevel(t *testing.T) {
 			input: "coarse",
 			a: Analyzer{
 				Grain:       Grain{BaseDimension: TeamDimension},
-				Identifiers: map[string]IdentifierValue{"coarse": {Expr: Expression{ExprCtx: createExprContext("ben:kills + 30")}}},
+				Identifiers: map[string]IdentifierValue{"coarse": {Expr: Expression{ExprCtx: testutil.CreateExprContext("ben:kills + 30")}}},
 			},
 			expected: GrainAggregate,
 		},
@@ -942,7 +847,7 @@ func TestGetExpressionGrainLevel(t *testing.T) {
 			input: "fine",
 			a: Analyzer{
 				Grain:       Grain{BaseDimension: TeamDimension, Refinements: []Dimension{GameDimension}},
-				Identifiers: map[string]IdentifierValue{"fine": {Expr: Expression{ExprCtx: createExprContext("ben:kills / 2")}}},
+				Identifiers: map[string]IdentifierValue{"fine": {Expr: Expression{ExprCtx: testutil.CreateExprContext("ben:kills / 2")}}},
 			},
 			expected: GrainScalar,
 		},
@@ -972,7 +877,7 @@ func TestGetExpressionGrainLevel(t *testing.T) {
 	}
 
 	for _, testCase := range testCases {
-		got := testCase.a.GetExpressionGrainLevel(createExprContext(testCase.input))
+		got := testCase.a.GetExpressionGrainLevel(testutil.CreateExprContext(testCase.input))
 		if got != testCase.expected {
 			t.Errorf("Test Failed: %v. Expected %v, got %v", testCase.name, testCase.expected, got)
 		}
@@ -1009,14 +914,24 @@ func TestGetPredicateGrainLevel(t *testing.T) {
 			expected: GrainAggregate,
 		},
 		{
-			name:     "Aggregate for left-hand side scalar AND",
+			name:     "Mixed left-hand side scalar AND",
 			input:    "ben:kills > 2 and damage < 100",
-			expected: GrainAggregate,
+			expected: GrainMixed,
 		},
 		{
-			name:     "Aggregate for right-hand side scalar AND",
+			name:     "Mixed right-hand side scalar AND",
 			input:    "kills > 2 and ben:damage < 100",
-			expected: GrainAggregate,
+			expected: GrainMixed,
+		},
+		{
+			name:     "Both sides of AND mixed",
+			input:    "kills < 3 and ben:damage = 400 and damage < 300 and ben:kills > 5",
+			expected: GrainMixed,
+		},
+		{
+			name:     "One side of AND mixed",
+			input:    "kills < 3 and ben:damage = 400 and damage < 300 and assists >= 4",
+			expected: GrainMixed,
 		},
 		{
 			name:     "Aggregate for left-hand side scalar OR",
@@ -1038,7 +953,7 @@ func TestGetPredicateGrainLevel(t *testing.T) {
 			input: "scalarstat > 2",
 			a: Analyzer{
 				Identifiers: map[string]IdentifierValue{
-					"aggstat": {Expr: Expression{ExprCtx: createExprContext("damage")}},
+					"aggstat": {Expr: Expression{ExprCtx: testutil.CreateExprContext("damage")}},
 				},
 				Grain: Grain{BaseDimension: TeamDimension, Refinements: []Dimension{GameDimension}},
 			},
@@ -1049,7 +964,7 @@ func TestGetPredicateGrainLevel(t *testing.T) {
 			input: "aggstat > 2",
 			a: Analyzer{
 				Identifiers: map[string]IdentifierValue{
-					"aggstat": {Expr: Expression{ExprCtx: createExprContext("damage")}},
+					"aggstat": {Expr: Expression{ExprCtx: testutil.CreateExprContext("damage")}},
 				},
 			},
 			expected: GrainAggregate,
@@ -1057,7 +972,7 @@ func TestGetPredicateGrainLevel(t *testing.T) {
 	}
 
 	for _, testCase := range testCases {
-		got := testCase.a.GetPredicateGrainLevel(createPredicateContext(testCase.input))
+		got := testCase.a.GetPredicateGrainLevel(testutil.CreatePredicateContext(testCase.input))
 		if got != testCase.expected {
 			t.Errorf("Test Failed: %v. Expected %v, got %v", testCase.name, testCase.expected, got)
 		}
@@ -1118,7 +1033,7 @@ by game`,
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			stmt := createStatementContext(tc.input)
+			stmt := testutil.CreateStatementContext(tc.input)
 			a, err := Analyze(stmt)
 			if tc.expectedMessage == "" {
 				if err != nil {

@@ -19,6 +19,7 @@ func buildStream(input string) *antlr.CommonTokenStream {
 }
 
 func assertEquality(t *testing.T, a any, b any, opts cmp.Options) {
+	t.Helper()
 	if diff := cmp.Diff(a, b, opts); diff != "" {
 		t.Errorf("Expression mismatch (-expected +got):\n%s", diff)
 	}
@@ -151,7 +152,7 @@ func TestPredicate(t *testing.T) {
 			RightExpr:          &Expression{Type: ExprLiteral, LiteralValue: "6", GrainLevel: analyzer.GrainScalar},
 			GrainLevel:         analyzer.GrainAggregate,
 		},
-		GrainLevel: analyzer.GrainAggregate,
+		GrainLevel: analyzer.GrainMixed,
 	}
 
 	testCases := []predicateTestCase{
