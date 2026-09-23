@@ -34,9 +34,12 @@ type GrainLevel int
 
 const (
 	UnkownGrain GrainLevel = iota
-	GrainAggregate
-	GrainScalar
+	GrainSummary
+	GrainGame
+	GrainStat
 	GrainMixed
+	// For literal values
+	GrainAgnostic
 )
 
 type IdenitifierType int
@@ -85,6 +88,7 @@ type Grain struct {
 	BaseDimension      Dimension
 	BaseDimensionValue string
 	Refinements        []Dimension
+	GrainLevel         GrainLevel
 }
 
 type Projection struct {
@@ -109,7 +113,7 @@ type Analyzer struct {
 func Analyze(tree antlr.ParseTree) (Analyzer, error) {
 	analyzer := Analyzer{
 		Identifiers: make(map[string]IdentifierValue),
-		Grain:       Grain{Refinements: make([]Dimension, 0)},
+		Grain:       Grain{Refinements: make([]Dimension, 0), GrainLevel: GrainSummary},
 		Projections: make([]Projection, 0),
 	}
 	result := analyzer.Visit(tree).(result)
@@ -199,6 +203,7 @@ func (a *Analyzer) VisitByClause(ctx *parser.ByClauseContext) any {
 
 	if isGameUsed {
 		a.Grain.Refinements = append(a.Grain.Refinements, GameDimension)
+		a.Grain.GrainLevel = GrainGame
 	}
 
 	var prevDimension Dimension
@@ -234,6 +239,9 @@ func (a *Analyzer) VisitByClause(ctx *parser.ByClauseContext) any {
 	}
 
 	a.IsScalar = a.Grain.BaseDimension == PlayerDimension && isGameUsed || isGameUsed && isPlayerUsed
+	if a.IsScalar {
+		a.Grain.GrainLevel = GrainStat
+	}
 	return ok()
 }
 
@@ -262,14 +270,6 @@ func (a *Analyzer) VisitShowBody(ctx *parser.ShowBodyContext) any {
 
 func (a *Analyzer) VisitShowFragment(ctx *parser.ShowFragmentContext) any {
 	projection := Projection{}
-
-	// TODO: Should I consolidate this logic?
-	var grainLevel GrainLevel
-	if slices.Contains(a.Grain.Refinements, GameDimension) {
-		grainLevel = GrainScalar
-	} else {
-		grainLevel = GrainAggregate
-	}
 
 	if ctx.Scope() != nil {
 		result := a.Visit(ctx.Scope()).(result)
@@ -309,7 +309,7 @@ func (a *Analyzer) VisitShowFragment(ctx *parser.ShowFragmentContext) any {
 			if result.err != nil {
 				return result
 			}
-			expr := Expression{ExprCtx: ctx.Expr().(*parser.ExprContext), GrainLevel: grainLevel}
+			expr := Expression{ExprCtx: ctx.Expr().(*parser.ExprContext), GrainLevel: a.Grain.GrainLevel}
 			a.Identifiers[identifier] = IdentifierValue{Expr: expr, Type: IdenitifierExpr}
 			projection.Expression = expr
 		} else if ctx.Predicate() != nil {
@@ -317,7 +317,7 @@ func (a *Analyzer) VisitShowFragment(ctx *parser.ShowFragmentContext) any {
 			if result.err != nil {
 				return result
 			}
-			pred := Predicate{PredCtx: ctx.Predicate().(*parser.PredicateContext), GrainLevel: grainLevel}
+			pred := Predicate{PredCtx: ctx.Predicate().(*parser.PredicateContext), GrainLevel: a.Grain.GrainLevel}
 			a.Identifiers[identifier] = IdentifierValue{Pred: pred, Type: IdenitifierPred}
 			projection.Predicate = pred
 		} else {
@@ -385,22 +385,17 @@ func (a *Analyzer) VisitSortBody(ctx *parser.SortBodyContext) any {
 }
 
 func (a *Analyzer) GetExpressionGrainLevel(expr *parser.ExprContext) GrainLevel {
-	// We consider it scalar if we are at the game level
-	if slices.Contains(a.Grain.Refinements, GameDimension) {
-		return GrainScalar
+	if a.Grain.GrainLevel == GrainGame {
+		return GrainGame
 	}
 
-	grainLevel := GrainAggregate
+	// An expression is always at the statement grain level unless a game (g:) scope is used
+	grainLevel := a.Grain.GrainLevel
 
+	// We don't check identifiers because the game scope can't be used in them
+	// thus we know that the grain level must be the statement grain level for them
 	if expr.LPAREN() != nil {
 		grainLevel = a.GetExpressionGrainLevel(expr.Expr(0).(*parser.ExprContext))
-	} else if expr.IDENTIFIER() != nil {
-		// Identifiers inherit the statement grain level no matter what since they are defined in the SHOW
-		e := a.Identifiers[expr.IDENTIFIER().GetText()]
-		if e.Type != UnkownIdentifier {
-			// we can only get to this point if the statement is not at the game level so it must be aggregate
-			grainLevel = GrainAggregate
-		}
 	} else if operator := internal.CheckAndReturnOperator(expr); operator != internal.UnknownOperator {
 		var leftGrainLevel, rightGrainLevel GrainLevel
 		leftExpr := expr.Expr(0)
@@ -409,24 +404,24 @@ func (a *Analyzer) GetExpressionGrainLevel(expr *parser.ExprContext) GrainLevel 
 		leftGrainLevel = a.GetExpressionGrainLevel(leftExpr.(*parser.ExprContext))
 		rightGrainLevel = a.GetExpressionGrainLevel(rightExpr.(*parser.ExprContext))
 
-		// The rule is that if any side of an expression contains an unscoped measure
-		// then the whole expression is evaluated at the statement grain
-		if leftGrainLevel == GrainAggregate || rightGrainLevel == GrainAggregate {
-			grainLevel = GrainAggregate
+		if leftGrainLevel == GrainAgnostic && rightGrainLevel == GrainAgnostic {
+			grainLevel = GrainAgnostic
+		} else if leftGrainLevel == GrainAgnostic {
+			grainLevel = rightGrainLevel
+		} else if rightGrainLevel == GrainAgnostic {
+			grainLevel = leftGrainLevel
+		} else if leftGrainLevel != rightGrainLevel {
+			grainLevel = GrainMixed
 		} else {
-			grainLevel = GrainScalar
+			// they must be the same at this point so just return left
+			grainLevel = leftGrainLevel
 		}
 	} else { // leafs
-		if expr.Scope() != nil {
-			grainLevel = GrainScalar
-			if expr.Scope().AggregateFunction() != nil {
-				grainLevel = GrainAggregate
-			}
-		} else if expr.Measure() != nil || expr.AggregateFunction() != nil {
-			grainLevel = GrainAggregate
+		// only the game scope does not directly use the statement grain
+		if expr.Scope() != nil && expr.Scope().GAMEIDENTIFIER() != nil {
+			grainLevel = GrainGame
 		} else if expr.NUMBER() != nil {
-			// we set this to grain scalar so the other side can override it if it is aggregate
-			grainLevel = GrainScalar
+			grainLevel = GrainAgnostic
 		}
 	}
 
@@ -434,21 +429,20 @@ func (a *Analyzer) GetExpressionGrainLevel(expr *parser.ExprContext) GrainLevel 
 }
 
 func (a *Analyzer) GetPredicateGrainLevel(ctx *parser.PredicateContext) GrainLevel {
-	grainLevel := GrainAggregate
-
-	if slices.Contains(a.Grain.Refinements, GameDimension) {
-		return GrainScalar
+	if a.Grain.GrainLevel == GrainGame {
+		return GrainGame
 	}
+
+	grainLevel := a.Grain.GrainLevel
 
 	if ctx.ComparisonOperator() != nil {
 		leftGrainLevel := a.GetExpressionGrainLevel(ctx.Expr(0).(*parser.ExprContext))
 		rightGrainLevel := a.GetExpressionGrainLevel(ctx.Expr(1).(*parser.ExprContext))
 
-		// If either side is aggregate the whole thing is aggregate
-		if leftGrainLevel == GrainAggregate || rightGrainLevel == GrainAggregate {
-			grainLevel = GrainAggregate
-		} else {
-			grainLevel = GrainScalar
+		// we only care about the game grain here because predicates don't care if an expression
+		// is agnostic. A mixed expression is invalid so we will let that be caught by VisitExpression
+		if leftGrainLevel == GrainGame || rightGrainLevel == GrainGame {
+			grainLevel = GrainGame
 		}
 	} else if ctx.LOGICALNOT() != nil || ctx.LPAREN() != nil {
 		grainLevel = a.GetPredicateGrainLevel(ctx.Predicate(0).(*parser.PredicateContext))
@@ -456,12 +450,8 @@ func (a *Analyzer) GetPredicateGrainLevel(ctx *parser.PredicateContext) GrainLev
 		leftGrainLevel := a.GetPredicateGrainLevel(ctx.Predicate(0).(*parser.PredicateContext))
 		rightGrainLevel := a.GetPredicateGrainLevel(ctx.Predicate(1).(*parser.PredicateContext))
 
-		if ctx.LOGICALAND() != nil {
-			if leftGrainLevel != rightGrainLevel || leftGrainLevel == GrainMixed || rightGrainLevel == GrainMixed {
-				grainLevel = GrainMixed
-			}
-		} else if leftGrainLevel == GrainAggregate || rightGrainLevel == GrainAggregate {
-			grainLevel = GrainAggregate
+		if leftGrainLevel != rightGrainLevel || leftGrainLevel == GrainMixed || rightGrainLevel == GrainMixed {
+			grainLevel = GrainMixed
 		}
 	}
 
@@ -487,15 +477,16 @@ func (a *Analyzer) VisitPredicate(ctx *parser.PredicateContext) any {
 		}
 
 		// both sides of an OR must have the same grain level
-		if ctx.LOGICALOR() != nil && !slices.Contains(a.Grain.Refinements, GameDimension) {
-			leftGrainLevel := a.GetPredicateGrainLevel(ctx.Predicate(0).(*parser.PredicateContext))
-			rightGrainLevel := a.GetPredicateGrainLevel(ctx.Predicate(1).(*parser.PredicateContext))
-			if leftGrainLevel != rightGrainLevel {
+		// Mixed grain can't happen when at the game level
+		if ctx.LOGICALOR() != nil && a.Grain.GrainLevel != GrainGame {
+			grainLevel := a.GetPredicateGrainLevel(ctx)
+			if grainLevel == GrainMixed {
 				// TODO: Better message
 				return fail("Both sides of an OR must share the same grain level!", ctx.GetStart())
 			}
 		}
 	} else if ctx.ComparisonOperator() != nil {
+		// TODO: handle ambiuous predicates
 		leftResult := a.Visit(ctx.Expr(0)).(result)
 		rightResult := a.Visit(ctx.Expr(1)).(result)
 
@@ -511,28 +502,52 @@ func (a *Analyzer) VisitPredicate(ctx *parser.PredicateContext) any {
 }
 
 func (a *Analyzer) VisitExpr(ctx *parser.ExprContext) any {
-	if ctx.IDENTIFIER() != nil {
+	if ctx.LPAREN() != nil {
+		result := a.Visit(ctx.Expr(0)).(result)
+		if result.err != nil {
+			return result
+		}
+	} else if ctx.IDENTIFIER() != nil {
 		_, exists := a.Identifiers[ctx.IDENTIFIER().GetText()]
 		if !exists {
 			return fail(fmt.Sprintf("Undeclared identifer: \"%v\"", ctx.IDENTIFIER().GetText()), ctx.IDENTIFIER().GetSymbol())
 		}
-	}
-	if a.IsScalar && ctx.AggregateFunction() != nil {
-		return fail("Cannot use aggregate functions in a scalar statement!", ctx.AggregateFunction().GetStart())
-	}
-	if ctx.Scope() != nil {
-		result := a.Visit(ctx.Scope()).(result)
-		if result.err != nil {
-			return result
-		}
-	}
 
-	if len(ctx.AllExpr()) > 0 {
-		for _, expr := range ctx.AllExpr() {
-			result := a.Visit(expr).(result)
+		expr := a.Identifiers[ctx.IDENTIFIER().GetText()].Expr
+		if expr.ExprCtx != nil {
+			result := a.Visit(expr.ExprCtx).(result)
 			if result.err != nil {
 				return result
 			}
+		} else {
+			return fail("Fatal error occured! Expression identifier missing expression context!", ctx.IDENTIFIER().GetSymbol())
+		}
+	} else if operator := internal.CheckAndReturnOperator(ctx); operator != internal.UnknownOperator {
+		// TODO: Handle ambiguous operations
+		lhs := a.Visit(ctx.Expr(0)).(result)
+		rhs := a.Visit(ctx.Expr(1)).(result)
+		if lhs.err != nil {
+			return lhs
+		}
+		if rhs.err != nil {
+			return rhs
+		}
+
+		lhsGrainLevel := a.GetExpressionGrainLevel(ctx.Expr(0).(*parser.ExprContext))
+		rhsGrainLevel := a.GetExpressionGrainLevel(ctx.Expr(1).(*parser.ExprContext))
+		if lhsGrainLevel != GrainAgnostic && rhsGrainLevel != GrainAgnostic {
+			if lhsGrainLevel != rhsGrainLevel || lhsGrainLevel == GrainMixed || rhsGrainLevel == GrainMixed {
+				return fail("Both sides of an expression must be at the same grain!", ctx.GetStart())
+			}
+		}
+	} else { //leaf
+		if ctx.Scope() != nil {
+			result := a.Visit(ctx.Scope()).(result)
+			if result.err != nil {
+				return result
+			}
+		} else if ctx.AggregateFunction() != nil && a.IsScalar {
+			return fail("Cannot use aggregate functions in a scalar statement!", ctx.AggregateFunction().GetStart())
 		}
 	}
 
@@ -540,35 +555,49 @@ func (a *Analyzer) VisitExpr(ctx *parser.ExprContext) any {
 }
 
 func (a *Analyzer) VisitScope(ctx *parser.ScopeContext) any {
-	identifier := strings.ToLower(ctx.IDENTIFIER().GetText())
-	identifierToken := ctx.IDENTIFIER().GetSymbol()
+	identifier := ""
+	var identifierToken antlr.Token = nil
+	if ctx.IDENTIFIER() != nil {
+		identifier = strings.ToLower(ctx.IDENTIFIER().GetText())
+		identifierToken = ctx.IDENTIFIER().GetSymbol()
+	}
+
+	var isGameScope bool
+	if ctx.GAMEIDENTIFIER() != nil {
+		isGameScope = true
+	}
+
+	if isGameScope && a.currentClause == ShowClause {
+		return fail("Cannot use the game scope \"g:\" in the show clause!", ctx.GetStart())
+	}
 
 	switch a.Grain.BaseDimension {
 	case PlayerDimension:
-		if identifier != "g" {
-			return fail(fmt.Sprintf("Invalid scope type used in a statement with \"FOR player\". Got %v. Expected \"g\"", identifier), identifierToken)
-		}
-		if a.currentClause == ShowClause {
-			return fail("Scope cannot be used in the SHOW clause of a statement with \"FOR player\"", ctx.GetStart())
+		if !isGameScope {
+			return fail("Invalid scope type used in a statement with \"FOR player\". Expected \"g:\"", ctx.GetStart())
 		}
 		if ctx.AggregateFunction() != nil {
 			return fail("Cannot use aggregates in a scope in a statement with \"FOR player\"!", ctx.AggregateFunction().GetStart())
 		}
+		if identifierToken != nil {
+			// TODO: better message
+			return fail("An identifier can't be used in a scope in a statement with \"FOR player\"!", identifierToken)
+		}
 	case TeamDimension:
-		if identifier != "g" && !slices.Contains(players, identifier) {
+		if identifierToken != nil && !slices.Contains(players, identifier) {
 			message := fmt.Sprintf("Identifier in scope cannot be mapped to a player! Got: %v. Expected one of %v", identifier, players)
 			return fail(message, identifierToken)
 		}
-		if ctx.AggregateFunction() != nil && identifier != "g" && a.IsScalar {
-			return fail("Cannot use an aggregate function within a scalar statement outside of the \"g:\" scope!", ctx.AggregateFunction().GetStart())
+		if ctx.AggregateFunction() != nil && !isGameScope {
+			if a.IsScalar {
+				return fail("Cannot use an aggregate function within a scalar statement outside of the \"g:\" scope!", ctx.AggregateFunction().GetStart())
+			} else if a.Grain.GrainLevel == GrainGame {
+				return fail("Cannot use aggregate functions in player scope when at the game grain!", ctx.AggregateFunction().GetStart())
+			}
 		}
 		team := teamPlayers[a.Grain.BaseDimensionValue]
-		if identifier != "g" && !slices.Contains(team, identifier) {
+		if identifierToken != nil && !slices.Contains(team, identifier) {
 			return fail(fmt.Sprintf("Player \"%v\" is not on Team \"%v\"!", identifier, a.Grain.BaseDimensionValue), identifierToken)
-		}
-
-		if a.currentClause == ShowClause && slices.Contains(a.Grain.Refinements, GameDimension) {
-			a.IsScalar = true
 		}
 	default:
 		return fail("Fatal error! Somehow there is no dimension in the FOR!", ctx.GetStart())

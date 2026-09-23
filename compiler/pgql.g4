@@ -31,7 +31,7 @@ predicate : LPAREN predicate RPAREN
           | predicate LOGICALAND predicate
           | predicate LOGICALOR predicate
           | expr comparisonOperator expr ;
-scope : IDENTIFIER':'(measure | aggregateFunction) ;
+scope : (GAMEIDENTIFIER':'(IDENTIFIER':')?(measure | aggregateFunction)) | (IDENTIFIER':'(measure | aggregateFunction));
 
 expr : LPAREN expr+ RPAREN
      | expr (MULTIPLY | DIVIDE) expr
@@ -71,6 +71,8 @@ AVERAGE : 'average' ;
 TOTAL : 'total' ;
 MIN : 'min' ;
 MAX : 'max' ;
+
+GAMEIDENTIFIER : 'g' ;
 
 /* Operators */
 LESSEREQUAL : '<=' ;

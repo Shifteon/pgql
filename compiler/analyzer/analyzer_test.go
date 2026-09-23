@@ -114,6 +114,7 @@ func TestByClause(t *testing.T) {
 				BaseDimension:      TeamDimension,
 				BaseDimensionValue: "ic",
 				Refinements:        []Dimension{GameDimension, PlayerDimension},
+				GrainLevel:         GrainStat,
 			},
 			expectedScalar:  true,
 			expectedMessage: "",
@@ -128,6 +129,7 @@ func TestByClause(t *testing.T) {
 				BaseDimension:      PlayerDimension,
 				BaseDimensionValue: "ben",
 				Refinements:        []Dimension{GameDimension},
+				GrainLevel:         GrainStat,
 			},
 			expectedScalar:  true,
 			expectedMessage: "",
@@ -455,6 +457,52 @@ func TestExpr(t *testing.T) {
 			},
 			expectedMessage: "Player \"ben\" is not on Team \"ic\"!",
 		},
+		{
+			name:  "no mixed grains in expressions",
+			input: testutil.CreateExprContext("g:kills * damage"),
+			a: Analyzer{
+				Grain: Grain{
+					BaseDimension:      TeamDimension,
+					BaseDimensionValue: "ib",
+				},
+			},
+			expectedMessage: "Both sides of an expression must be at the same grain!",
+		},
+		{
+			name:  "no mixed grains in expressions lhs game scope and rhs player scope",
+			input: testutil.CreateExprContext("g:kills * ben:damage"),
+			a: Analyzer{
+				Grain: Grain{
+					BaseDimension:      TeamDimension,
+					BaseDimensionValue: "ib",
+				},
+			},
+			expectedMessage: "Both sides of an expression must be at the same grain!",
+		},
+		{
+			name:  "can use game scope with unscoped measure when the statement is at the game grain",
+			input: testutil.CreateExprContext("g:kills / damage"),
+			a: Analyzer{
+				Grain: Grain{
+					BaseDimension:      TeamDimension,
+					BaseDimensionValue: "ib",
+					GrainLevel:         GrainGame,
+				},
+			},
+			expectedMessage: "",
+		},
+		{
+			name:  "can use game scope with player scope when the statement is at the game grain",
+			input: testutil.CreateExprContext("g:kills - isaac:damage"),
+			a: Analyzer{
+				Grain: Grain{
+					BaseDimension:      TeamDimension,
+					BaseDimensionValue: "ib",
+					GrainLevel:         GrainGame,
+				},
+			},
+			expectedMessage: "",
+		},
 	}
 
 	for _, tc := range testCases {
@@ -532,20 +580,20 @@ func TestScope(t *testing.T) {
 			expectedMessage: "Player \"ben\" is not on Team \"ic\"!",
 		},
 		{
-			name:  "player statement with scope in show clause",
+			name:  "can't use the game scope in the show clause",
 			input: testutil.CreateScopeContext("g:kills"),
 			a: Analyzer{
 				Grain: Grain{
-					BaseDimension:      PlayerDimension,
-					BaseDimensionValue: "isaac",
+					BaseDimension:      TeamDimension,
+					BaseDimensionValue: "ic",
 				},
 				currentClause: ShowClause,
 			},
-			expectedMessage: "Scope cannot be used in the SHOW clause of a statement with \"FOR player\"",
+			expectedMessage: "Cannot use the game scope \"g:\" in the show clause!",
 		},
 		{
 			name:  "player statement with invalid scope type",
-			input: testutil.CreateScopeContext("ic:kills"),
+			input: testutil.CreateScopeContext("ben:kills"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      PlayerDimension,
@@ -553,7 +601,7 @@ func TestScope(t *testing.T) {
 				},
 				currentClause: WhereClause,
 			},
-			expectedMessage: "Invalid scope type used in a statement with \"FOR player\". Got ic.",
+			expectedMessage: "Invalid scope type used in a statement with \"FOR player\". Expected \"g:\"",
 		},
 		{
 			name:  "player statement with valid g scope in where clause",
@@ -592,25 +640,22 @@ func TestScope(t *testing.T) {
 			expectedMessage: "Cannot use an aggregate function within a scalar statement outside of the \"g:\" scope!",
 		},
 		{
-			name:  "scope in show with game dimension sets scalar",
-			input: testutil.CreateScopeContext("ben:kills"),
-			a: Analyzer{
-				Grain: Grain{
-					BaseDimension:      TeamDimension,
-					BaseDimensionValue: "ib",
-					Refinements:        []Dimension{GameDimension},
-				},
-				currentClause: ShowClause,
-				IsScalar:      false,
-			},
-			expectedScalar:  true,
-			expectedMessage: "",
-		},
-		{
 			name:            "unknown base dimension fatal error",
 			input:           testutil.CreateScopeContext("g:kills"),
 			a:               Analyzer{},
 			expectedMessage: "Fatal error! Somehow there is no dimension in the FOR!",
+		},
+		{
+			name:  "Cannot use aggregates in player scope when statement is at the game grain",
+			input: testutil.CreateScopeContext("ben:average kills"),
+			a: Analyzer{
+				Grain: Grain{
+					BaseDimension:      TeamDimension,
+					BaseDimensionValue: "ib",
+					GrainLevel:         GrainGame,
+				},
+			},
+			expectedMessage: "Cannot use aggregate functions in player scope when at the game grain!",
 		},
 	}
 
@@ -680,8 +725,8 @@ func TestPredicate(t *testing.T) {
 			expectedMessage: "",
 		},
 		{
-			name:  "logical or mismatched grain level without game dimension",
-			input: testutil.CreatePredicateContext("ben:kills > 2 or damage < 100"),
+			name:  "logical or mismatched grain level",
+			input: testutil.CreatePredicateContext("g:kills > 2 or damage < 100"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -704,32 +749,21 @@ func TestPredicate(t *testing.T) {
 			expectedMessage: "",
 		},
 		{
-			name:  "logical or same grain scalar level with g scope without game dimension",
+			name:  "logical or allows game scope and player scope when statement is at game grain",
 			input: testutil.CreatePredicateContext("ben:kills > 2 or g:damage < 100"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
 					BaseDimensionValue: "ib",
 					Refinements:        []Dimension{},
-				},
-			},
-			expectedMessage: "",
-		},
-		{
-			name:  "logical or mismatched grain level with game dimension permitted",
-			input: testutil.CreatePredicateContext("ben:kills > 2 or damage < 100"),
-			a: Analyzer{
-				Grain: Grain{
-					BaseDimension:      TeamDimension,
-					BaseDimensionValue: "ib",
-					Refinements:        []Dimension{GameDimension},
+					GrainLevel:         GrainGame,
 				},
 			},
 			expectedMessage: "",
 		},
 		{
 			name:  "logical or nested mismatched grains",
-			input: testutil.CreatePredicateContext("ben: kills > 4 and damage < 200 or damage > 3 or ben:kills < 3"),
+			input: testutil.CreatePredicateContext("g:kills > 4 and damage < 200 or damage > 3 or ben:kills < 3"),
 			a: Analyzer{
 				Grain: Grain{
 					BaseDimension:      TeamDimension,
@@ -799,88 +833,75 @@ func TestGetExpressionGrainLevel(t *testing.T) {
 
 	testCases := []expressionGrainTestCase{
 		{
-			name:     "Simple aggregate",
+			name:     "unscoped measure uses statement grain",
 			input:    "kills + 1",
-			expected: GrainAggregate,
+			a:        Analyzer{Grain: Grain{GrainLevel: GrainSummary}},
+			expected: GrainSummary,
 		},
 		{
-			name:     "Simple scope",
-			input:    "ben:kills",
-			expected: GrainScalar,
+			name:     "adopts statement grain when grain is game",
+			input:    "damage * 2",
+			a:        Analyzer{Grain: Grain{GrainLevel: GrainGame}},
+			expected: GrainGame,
 		},
 		{
-			name:     "Scope with literal value on right",
-			input:    "ben:kills + 2",
-			expected: GrainScalar,
+			name:     "adopts statement grain when grain is stat",
+			input:    "ben:kills + damage",
+			a:        Analyzer{Grain: Grain{GrainLevel: GrainStat}},
+			expected: GrainStat,
 		},
 		{
-			name:     "Scope with literal value on left",
-			input:    "2 + ben:kills",
-			expected: GrainScalar,
+			name:     "literal values are agnostic",
+			input:    "5",
+			expected: GrainAgnostic,
 		},
 		{
-			name:     "Nested scope",
-			input:    "(ben: kills + 1) * 2",
-			expected: GrainScalar,
+			name:     "game scopes use the game grain",
+			input:    "g:kills",
+			expected: GrainGame,
 		},
 		{
-			name:     "Deeply parentheszied scope",
-			input:    "((ben:kills))",
-			expected: GrainScalar,
+			name:     "agnostic values defer to the other sides grain",
+			input:    "5 + g:damage",
+			expected: GrainGame,
 		},
 		{
-			name:     "Aggregate function",
-			input:    "average kills",
-			expected: GrainAggregate,
+			name:     "if both sides of an expression are differnet grains returns GrainMixed",
+			input:    "g:assists + damage",
+			expected: GrainMixed,
 		},
 		{
-			name:  "Coarse grain identifier",
-			input: "coarse",
-			a: Analyzer{
-				Grain:       Grain{BaseDimension: TeamDimension},
-				Identifiers: map[string]IdentifierValue{"coarse": {Expr: Expression{ExprCtx: testutil.CreateExprContext("ben:kills + 30")}}},
-			},
-			expected: GrainAggregate,
+			name:     "returns GrainMixed even across deeply nested expressions",
+			input:    "ben:kills + 5 * g:damage - (kills / cody:damage)",
+			expected: GrainMixed,
 		},
 		{
-			name:  "Fine grain identifier",
-			input: "fine",
-			a: Analyzer{
-				Grain:       Grain{BaseDimension: TeamDimension, Refinements: []Dimension{GameDimension}},
-				Identifiers: map[string]IdentifierValue{"fine": {Expr: Expression{ExprCtx: testutil.CreateExprContext("ben:kills / 2")}}},
-			},
-			expected: GrainScalar,
+			name:     "measures are at the statment grain. GrainGame",
+			input:    "kills",
+			a:        Analyzer{Grain: Grain{GrainLevel: GrainGame}},
+			expected: GrainGame,
 		},
 		{
-			name:     "Scope with aggregate function",
-			input:    "ben:average damage",
-			expected: GrainAggregate,
+			name:     "measures are at the statment grain. GrainSummary",
+			input:    "damage",
+			a:        Analyzer{Grain: Grain{GrainLevel: GrainSummary}},
+			expected: GrainSummary,
 		},
 		{
-			name:     "Scope with unscoped measure",
-			input:    "ben:damage / damage",
-			expected: GrainAggregate,
-		},
-		{
-			name:     "Aggregate scope with  unscoped measure",
-			input:    "cody:max damage / damage",
-			expected: GrainAggregate,
-		},
-		{
-			name:  "Scope with unscoped measure in game level statement",
-			input: "cody:assists * damage",
-			a: Analyzer{
-				Grain: Grain{BaseDimension: PlayerDimension, Refinements: []Dimension{GameDimension}},
-			},
-			expected: GrainScalar,
+			name:     "measures are at the statment grain. GrainStat",
+			input:    "assists",
+			a:        Analyzer{Grain: Grain{GrainLevel: GrainStat}},
+			expected: GrainStat,
 		},
 	}
 
 	for _, testCase := range testCases {
-		got := testCase.a.GetExpressionGrainLevel(testutil.CreateExprContext(testCase.input))
-		if got != testCase.expected {
-			t.Errorf("Test Failed: %v. Expected %v, got %v", testCase.name, testCase.expected, got)
-		}
+		t.Run(testCase.name, func(t *testing.T) {
+			got := testCase.a.GetExpressionGrainLevel(testutil.CreateExprContext(testCase.input))
+			if got != testCase.expected {
+				t.Errorf("Test Failed: %v. Expected %v, got %v", testCase.name, testCase.expected, got)
+			}
+		})
 	}
 }
 
@@ -894,95 +915,55 @@ type predicateGrainTestCase struct {
 func TestGetPredicateGrainLevel(t *testing.T) {
 	testCases := []predicateGrainTestCase{
 		{
-			name:     "Aggregate",
-			input:    "kills > 2",
-			expected: GrainAggregate,
+			name:     "adopts game grain when statement grain is game",
+			input:    "ben:kills > 6",
+			a:        Analyzer{Grain: Grain{GrainLevel: GrainGame}},
+			expected: GrainGame,
 		},
 		{
-			name:     "Scalar for left-hand side scope comparison",
-			input:    "ben:kills > 2",
-			expected: GrainScalar,
+			name:     "adopts game grain when game scope is used",
+			input:    "g:kills > 8",
+			expected: GrainGame,
 		},
 		{
-			name:     "Unscoped and scoped measure",
-			input:    "kills > ben:kills",
-			expected: GrainAggregate,
-		},
-		{
-			name:     "Aggregate AND",
-			input:    "kills > 2 and damage < 100",
-			expected: GrainAggregate,
-		},
-		{
-			name:     "Mixed left-hand side scalar AND",
-			input:    "ben:kills > 2 and damage < 100",
+			name:     "returns mixed when both sides of a logical operator are a different grain",
+			input:    "g:kills > 8 and damage < 800",
 			expected: GrainMixed,
 		},
 		{
-			name:     "Mixed right-hand side scalar AND",
-			input:    "kills > 2 and ben:damage < 100",
+			name:     "handles a deeply mixed predicate",
+			input:    "ben:damage > 9 and kills + damage <= 800 and g:kills < 9",
 			expected: GrainMixed,
 		},
 		{
-			name:     "Both sides of AND mixed",
-			input:    "kills < 3 and ben:damage = 400 and damage < 300 and ben:kills > 5",
-			expected: GrainMixed,
+			name:     "adopts statement grain when expressions grain is not game",
+			input:    "ben:damage < 90",
+			a:        Analyzer{Grain: Grain{GrainLevel: GrainStat}},
+			expected: GrainStat,
 		},
 		{
-			name:     "One side of AND mixed",
-			input:    "kills < 3 and ben:damage = 400 and damage < 300 and assists >= 4",
-			expected: GrainMixed,
-		},
-		{
-			name:     "Aggregate for left-hand side scalar OR",
-			input:    "ben:kills > 2 or damage < 100",
-			expected: GrainAggregate,
-		},
-		{
-			name:     "Aggregate for right-hand side scalar OR",
-			input:    "damage < 100 or ben:kills > 2",
-			expected: GrainAggregate,
-		},
-		{
-			name:     "Scalar for NOT scoped comparison",
-			input:    "not (ben:kills > 2)",
-			expected: GrainScalar,
-		},
-		{
-			name:  "Idenitifier in game level statement",
-			input: "scalarstat > 2",
-			a: Analyzer{
-				Identifiers: map[string]IdentifierValue{
-					"aggstat": {Expr: Expression{ExprCtx: testutil.CreateExprContext("damage")}},
-				},
-				Grain: Grain{BaseDimension: TeamDimension, Refinements: []Dimension{GameDimension}},
-			},
-			expected: GrainScalar,
-		},
-		{
-			name:  "Identifier in aggregate statement",
-			input: "aggstat > 2",
-			a: Analyzer{
-				Identifiers: map[string]IdentifierValue{
-					"aggstat": {Expr: Expression{ExprCtx: testutil.CreateExprContext("damage")}},
-				},
-			},
-			expected: GrainAggregate,
+			name:     "Handles NOT",
+			input:    "not ben:kills < 9",
+			a:        Analyzer{Grain: Grain{GrainLevel: GrainSummary}},
+			expected: GrainSummary,
 		},
 	}
 
 	for _, testCase := range testCases {
-		got := testCase.a.GetPredicateGrainLevel(testutil.CreatePredicateContext(testCase.input))
-		if got != testCase.expected {
-			t.Errorf("Test Failed: %v. Expected %v, got %v", testCase.name, testCase.expected, got)
-		}
+		t.Run(testCase.name, func(t *testing.T) {
+			got := testCase.a.GetPredicateGrainLevel(testutil.CreatePredicateContext(testCase.input))
+			if got != testCase.expected {
+				t.Errorf("Test Failed: %v. Expected %v, got %v", testCase.name, testCase.expected, got)
+			}
+		})
 	}
 }
 
 type statementTestCase struct {
-	name            string
-	input           string
-	expectedMessage string
+	name               string
+	input              string
+	expectedMessage    string
+	expectedGrainLevel GrainLevel
 }
 
 func TestAnalyzeStatements(t *testing.T) {
@@ -1029,6 +1010,36 @@ for player ben
 by game`,
 			expectedMessage: "Cannot use aggregate functions in a scalar statement!",
 		},
+		{
+			name:               "sets grain level to GrainSummary when no modifications from the BY clause",
+			input:              "show kills for team ic",
+			expectedMessage:    "",
+			expectedGrainLevel: GrainSummary,
+		},
+		{
+			name:               "sets grain level to GrainSummary when for team by player",
+			input:              "show kills for team ib by player",
+			expectedMessage:    "",
+			expectedGrainLevel: GrainSummary,
+		},
+		{
+			name:               "sets grain level to GrainGame when game is used in the BY clause",
+			input:              "show damage for team ic by game",
+			expectedMessage:    "",
+			expectedGrainLevel: GrainGame,
+		},
+		{
+			name:               "sets grain level to GrainStat when for player and by game",
+			input:              "show kills for player ben by game",
+			expectedMessage:    "",
+			expectedGrainLevel: GrainStat,
+		},
+		{
+			name:               "set grain level to GrainStat when for team and by player, game",
+			input:              "show kills for team ic by player, game",
+			expectedMessage:    "",
+			expectedGrainLevel: GrainStat,
+		},
 	}
 
 	for _, tc := range testCases {
@@ -1049,6 +1060,10 @@ by game`,
 				if !strings.Contains(err.Error(), tc.expectedMessage) {
 					t.Fatalf("Expected error containing %q, got %q", tc.expectedMessage, err.Error())
 				}
+			}
+
+			if tc.expectedGrainLevel != UnkownGrain && tc.expectedGrainLevel != a.Grain.GrainLevel {
+				t.Errorf("Expected grain level of %v, got %v", tc.expectedGrainLevel, a.Grain.GrainLevel)
 			}
 		})
 	}

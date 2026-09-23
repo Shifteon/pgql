@@ -31,7 +31,6 @@ const (
 	UnkownEntity EntityType = iota
 	PlayerEntity
 	GameEntity
-	GameAggregateEntity
 )
 
 type ComparisonOperator int
@@ -342,14 +341,16 @@ func (q *QueryPlanner) VisitExpr(ctx *parser.ExprContext) any {
 func (q *QueryPlanner) VisitScope(ctx *parser.ScopeContext) any {
 	scope := Scope{}
 
-	identifier := strings.ToLower(ctx.IDENTIFIER().GetText())
+	var identifier string
+	if ctx.IDENTIFIER() != nil {
+		identifier = strings.ToLower(ctx.IDENTIFIER().GetText())
+	} else {
+		// ctx.IDENTIFIER() can only be nil for a game scope
+		identifier = "g"
+	}
 	scope.EntityValue = identifier
-	if identifier == "g" {
-		if q.Analyzer.Grain.BaseDimension == analyzer.TeamDimension {
-			scope.EntityType = GameAggregateEntity
-		} else {
-			scope.EntityType = GameEntity
-		}
+	if ctx.GAMEIDENTIFIER() != nil {
+		scope.EntityType = GameEntity
 	} else {
 		scope.EntityType = PlayerEntity
 	}
