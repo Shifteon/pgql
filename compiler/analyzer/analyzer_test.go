@@ -762,7 +762,7 @@ func TestPredicate(t *testing.T) {
 			expectedMessage: "",
 		},
 		{
-			name:  "logical or nested mismatched grains",
+			name:  "logical or nested mixed grains",
 			input: testutil.CreatePredicateContext("g:kills > 4 and damage < 200 or damage > 3 or ben:kills < 3"),
 			a: Analyzer{
 				Grain: Grain{
@@ -772,6 +772,17 @@ func TestPredicate(t *testing.T) {
 				},
 			},
 			expectedMessage: "Both sides of an OR must share the same grain level!",
+		},
+		{
+			name:  "mixed grains with OR in parens",
+			input: testutil.CreatePredicateContext("g:kills > 8 and assists < 8 and (damage = 900 or damage = 800)"),
+			a: Analyzer{
+				Grain: Grain{
+					BaseDimension:      PlayerDimension,
+					BaseDimensionValue: "ben",
+				},
+			},
+			expectedMessage: "",
 		},
 	}
 
@@ -946,6 +957,12 @@ func TestGetPredicateGrainLevel(t *testing.T) {
 			input:    "not ben:kills < 9",
 			a:        Analyzer{Grain: Grain{GrainLevel: GrainSummary}},
 			expected: GrainSummary,
+		},
+		{
+			name:     "Grain is not mixed when statement grain is game and game scope is used",
+			input:    "g:kills < 2 and damage > 80",
+			a:        Analyzer{Grain: Grain{GrainLevel: GrainGame}},
+			expected: GrainGame,
 		},
 	}
 

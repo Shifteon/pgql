@@ -486,7 +486,7 @@ func (a *Analyzer) VisitPredicate(ctx *parser.PredicateContext) any {
 			}
 		}
 	} else if ctx.ComparisonOperator() != nil {
-		// TODO: handle ambiuous predicates
+		// TODO: handle ambiguous predicates
 		leftResult := a.Visit(ctx.Expr(0)).(result)
 		rightResult := a.Visit(ctx.Expr(1)).(result)
 

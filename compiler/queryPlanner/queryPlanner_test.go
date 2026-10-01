@@ -337,6 +337,9 @@ func TestScope(t *testing.T) {
 	min := createScopeContext("isaac: min kills")
 	minWant := Scope{EntityType: PlayerEntity, EntityValue: "isaac", Aggregate: Min, Measure: "kills"}
 
+	gamePlayerScope := createScopeContext("g:ben:kills")
+	gamePlayerScopeWant := Scope{EntityType: GamePlayerEntity, EntityValue: "ben", Measure: "kills"}
+
 	testCases := []scopeTestCase{
 		{"Game", *game, gameWant, analyzer.Analyzer{}},
 		{"Aggregate game", *game, aggregateGameWant, aggregateGameAnalyzer},
@@ -345,6 +348,7 @@ func TestScope(t *testing.T) {
 		{"Sum aggregate", *sum, sumWant, analyzer.Analyzer{}},
 		{"Max aggregate", *max, maxWant, analyzer.Analyzer{}},
 		{"Min aggregate", *min, minWant, analyzer.Analyzer{}},
+		{"Game player scope", *gamePlayerScope, gamePlayerScopeWant, analyzer.Analyzer{}},
 	}
 
 	for _, testCase := range testCases {

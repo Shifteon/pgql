@@ -31,6 +31,7 @@ const (
 	UnkownEntity EntityType = iota
 	PlayerEntity
 	GameEntity
+	GamePlayerEntity
 )
 
 type ComparisonOperator int
@@ -350,7 +351,11 @@ func (q *QueryPlanner) VisitScope(ctx *parser.ScopeContext) any {
 	}
 	scope.EntityValue = identifier
 	if ctx.GAMEIDENTIFIER() != nil {
-		scope.EntityType = GameEntity
+		if ctx.IDENTIFIER() != nil {
+			scope.EntityType = GamePlayerEntity
+		} else {
+			scope.EntityType = GameEntity
+		}
 	} else {
 		scope.EntityType = PlayerEntity
 	}
