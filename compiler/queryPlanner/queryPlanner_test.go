@@ -18,9 +18,9 @@ func buildStream(input string) *antlr.CommonTokenStream {
 	return stream
 }
 
-func assertEquality(t *testing.T, a any, b any, opts cmp.Options) {
+func assertEquality(t *testing.T, expected any, got any, opts cmp.Options) {
 	t.Helper()
-	if diff := cmp.Diff(a, b, opts); diff != "" {
+	if diff := cmp.Diff(expected, got, opts); diff != "" {
 		t.Errorf("Expression mismatch (-expected +got):\n%s", diff)
 	}
 }
@@ -31,6 +31,7 @@ type predicateTestCase struct {
 	name              string
 	input             *parser.WhereClauseContext
 	expectedPredicate Predicate
+	expectedMeasures  []string
 }
 
 func createWhereContext(input string) *parser.WhereClauseContext {
@@ -165,11 +166,11 @@ func TestPredicate(t *testing.T) {
 	}
 
 	testCases := []predicateTestCase{
-		{"Single predicate", singlePredicateStatement, singlePredicateWant},
-		{"logical predicate", logicalPredicate, logicalPredicateWant},
-		{"not predicate", notPredicate, notPredicateWant},
-		{"paren predicate", parenPredicate, parenPredicateWant},
-		{"logical and multiple grain", logicalAndMultipleGrain, logicalAndMultipleGrainWant},
+		{"Single predicate", singlePredicateStatement, singlePredicateWant, []string{"kills"}},
+		{"logical predicate", logicalPredicate, logicalPredicateWant, []string{"kills", "damage"}},
+		{"not predicate", notPredicate, notPredicateWant, []string{"assists"}},
+		{"paren predicate", parenPredicate, parenPredicateWant, []string{"rescues", "damage", "kills"}},
+		{"logical and multiple grain", logicalAndMultipleGrain, logicalAndMultipleGrainWant, []string{"kills", "damage"}},
 	}
 
 	for _, testCase := range testCases {
@@ -178,6 +179,7 @@ func TestPredicate(t *testing.T) {
 			got := q.VisitWhereClause(testCase.input)
 
 			assertEquality(t, testCase.expectedPredicate, got, nil)
+			assertEquality(t, testCase.expectedMeasures, q.QueryPlan.IncludedMeasures, nil)
 		})
 	}
 }
@@ -191,10 +193,11 @@ func createExprContext(expr string) *parser.ExprContext {
 }
 
 type exprTestCase struct {
-	name     string
-	input    parser.ExprContext
-	expected Expression
-	a        analyzer.Analyzer
+	name             string
+	input            parser.ExprContext
+	expected         Expression
+	a                analyzer.Analyzer
+	expectedMeasures []string
 }
 
 func TestExpression(t *testing.T) {
@@ -276,14 +279,14 @@ func TestExpression(t *testing.T) {
 
 	defaultAnalyzer := analyzer.Analyzer{Grain: analyzer.Grain{GrainLevel: analyzer.GrainSummary}}
 	testCases := []exprTestCase{
-		{"binary op", *binaryOp, binaryOpWant, defaultAnalyzer},
-		{"aggregate", *aggregate, aggregateWant, defaultAnalyzer},
-		{"aggregate sum", *aggregateSum, aggregateSumWant, defaultAnalyzer},
-		{"aggregate max", *aggregateMax, aggregateMaxWant, defaultAnalyzer},
-		{"aggregate min", *aggregateMin, aggregateMinWant, defaultAnalyzer},
-		{"parens", *parens, parensWant, defaultAnalyzer},
-		{"identifiers", *identifiers, identifiersWant, identifiersAnalyzer},
-		{"scope", *scope, scopeWant, defaultAnalyzer},
+		{"binary op", *binaryOp, binaryOpWant, defaultAnalyzer, []string{"kills"}},
+		{"aggregate", *aggregate, aggregateWant, defaultAnalyzer, []string{"kills"}},
+		{"aggregate sum", *aggregateSum, aggregateSumWant, defaultAnalyzer, []string{"kills"}},
+		{"aggregate max", *aggregateMax, aggregateMaxWant, defaultAnalyzer, []string{"kills"}},
+		{"aggregate min", *aggregateMin, aggregateMinWant, defaultAnalyzer, []string{"kills"}},
+		{"parens", *parens, parensWant, defaultAnalyzer, []string{"rescues"}},
+		{"identifiers", *identifiers, identifiersWant, identifiersAnalyzer, []string{"recalls", "kills"}},
+		{"scope", *scope, scopeWant, defaultAnalyzer, []string{"kills"}},
 	}
 
 	for _, testCase := range testCases {
@@ -293,6 +296,7 @@ func TestExpression(t *testing.T) {
 			}
 			expr := q.VisitExpr(&testCase.input).(Expression)
 			assertEquality(t, testCase.expected, expr, nil)
+			assertEquality(t, testCase.expectedMeasures, q.QueryPlan.IncludedMeasures, nil)
 		})
 	}
 }
@@ -306,10 +310,11 @@ func createScopeContext(scope string) *parser.ScopeContext {
 }
 
 type scopeTestCase struct {
-	name     string
-	input    parser.ScopeContext
-	expected Scope
-	a        analyzer.Analyzer
+	name             string
+	input            parser.ScopeContext
+	expected         Scope
+	a                analyzer.Analyzer
+	expectedMeasures []string
 }
 
 func TestScope(t *testing.T) {
@@ -341,14 +346,14 @@ func TestScope(t *testing.T) {
 	gamePlayerScopeWant := Scope{EntityType: GamePlayerEntity, EntityValue: "ben", Measure: "kills"}
 
 	testCases := []scopeTestCase{
-		{"Game", *game, gameWant, analyzer.Analyzer{}},
-		{"Aggregate game", *game, aggregateGameWant, aggregateGameAnalyzer},
-		{"Player", *player, playerWant, analyzer.Analyzer{}},
-		{"Average aggregate", *average, averageWant, analyzer.Analyzer{}},
-		{"Sum aggregate", *sum, sumWant, analyzer.Analyzer{}},
-		{"Max aggregate", *max, maxWant, analyzer.Analyzer{}},
-		{"Min aggregate", *min, minWant, analyzer.Analyzer{}},
-		{"Game player scope", *gamePlayerScope, gamePlayerScopeWant, analyzer.Analyzer{}},
+		{"Game", *game, gameWant, analyzer.Analyzer{}, []string{"damage"}},
+		{"Aggregate game", *game, aggregateGameWant, aggregateGameAnalyzer, []string{"damage"}},
+		{"Player", *player, playerWant, analyzer.Analyzer{}, []string{"assists"}},
+		{"Average aggregate", *average, averageWant, analyzer.Analyzer{}, []string{"kills"}},
+		{"Sum aggregate", *sum, sumWant, analyzer.Analyzer{}, []string{"damage"}},
+		{"Max aggregate", *max, maxWant, analyzer.Analyzer{}, []string{"damage"}},
+		{"Min aggregate", *min, minWant, analyzer.Analyzer{}, []string{"kills"}},
+		{"Game player scope", *gamePlayerScope, gamePlayerScopeWant, analyzer.Analyzer{}, []string{"kills"}},
 	}
 
 	for _, testCase := range testCases {
@@ -358,6 +363,7 @@ func TestScope(t *testing.T) {
 			}
 			scope := q.VisitScope(&testCase.input).(Scope)
 			assertEquality(t, testCase.expected, scope, nil)
+			assertEquality(t, testCase.expectedMeasures, q.QueryPlan.IncludedMeasures, nil)
 		})
 	}
 }
@@ -366,6 +372,7 @@ type createProjectionTestCase struct {
 	name                string
 	a                   analyzer.Analyzer
 	expectedProjections []Projection
+	expectedMeasure     []string
 }
 
 func TestCreateProjections(t *testing.T) {
@@ -445,12 +452,12 @@ func TestCreateProjections(t *testing.T) {
 	}
 
 	testCases := []createProjectionTestCase{
-		{"Measure projection", measureProj, measureProjWant},
-		{"Scope projection", scopeProj, scopeWant},
-		{"Aggregate projection", aggregateProj, aggregateWant},
-		{"Expression projection", expressionProj, expressionProjWant},
-		{"Predicate projection", predicateProj, predicateProjWant},
-		{"Multiple projections", multipleProjections, multipleProjectionsWant},
+		{"Measure projection", measureProj, measureProjWant, []string{"kills"}},
+		{"Scope projection", scopeProj, scopeWant, []string{"damage"}},
+		{"Aggregate projection", aggregateProj, aggregateWant, []string{"assists"}},
+		{"Expression projection", expressionProj, expressionProjWant, []string{"kills"}},
+		{"Predicate projection", predicateProj, predicateProjWant, []string{"damage"}},
+		{"Multiple projections", multipleProjections, multipleProjectionsWant, []string{"kills", "damage"}},
 	}
 
 	for _, testCase := range testCases {
@@ -464,6 +471,7 @@ func TestCreateProjections(t *testing.T) {
 			}
 			q.createProjections()
 			assertEquality(t, testCase.expectedProjections, q.QueryPlan.Projections, nil)
+			assertEquality(t, testCase.expectedMeasure, q.QueryPlan.IncludedMeasures, nil)
 		})
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"pubql/compiler/analyzer"
 	"pubql/compiler/internal"
 	"pubql/compiler/parser"
+	"slices"
 	"strings"
 
 	"github.com/antlr4-go/antlr/v4"
@@ -148,10 +149,11 @@ type Projection struct {
 }
 
 type QueryPlan struct {
-	Grain        analyzer.Grain
-	Predicate    Predicate
-	IsSequential bool
-	Projections  []Projection
+	Grain            analyzer.Grain
+	Predicate        Predicate
+	IsSequential     bool
+	Projections      []Projection
+	IncludedMeasures []string
 }
 
 type QueryPlanner struct {
@@ -164,9 +166,10 @@ type QueryPlanner struct {
 func PlanQuery(a analyzer.Analyzer, tree antlr.ParseTree) QueryPlan {
 	queryPlanner := QueryPlanner{
 		QueryPlan: QueryPlan{
-			Grain:        a.Grain,
-			IsSequential: a.IsSequential,
-			Projections:  make([]Projection, 0),
+			Grain:            a.Grain,
+			IsSequential:     a.IsSequential,
+			Projections:      make([]Projection, 0),
+			IncludedMeasures: make([]string, 0),
 		},
 		Analyzer: a,
 	}
@@ -175,6 +178,12 @@ func PlanQuery(a analyzer.Analyzer, tree antlr.ParseTree) QueryPlan {
 	queryPlanner.createProjections()
 
 	return queryPlanner.QueryPlan
+}
+
+func (q *QueryPlanner) includeMeasure(m string) {
+	if !slices.Contains(q.QueryPlan.IncludedMeasures, m) {
+		q.QueryPlan.IncludedMeasures = append(q.QueryPlan.IncludedMeasures, m)
+	}
 }
 
 func (q *QueryPlanner) createProjections() {
@@ -196,9 +205,11 @@ func (q *QueryPlanner) createProjections() {
 				return
 			}
 			queryProjection.Measure = projection.Measure
+			q.includeMeasure(projection.Measure)
 		} else if projection.Measure != "" {
 			queryProjection.Type = ProjMeasure
 			queryProjection.Measure = projection.Measure
+			q.includeMeasure(projection.Measure)
 		} else if projection.Expression.ExprCtx != nil {
 			queryProjection.Type = ProjExpr
 			// TODO: Is there a better place/way to do this type assertion?
@@ -327,9 +338,11 @@ func (q *QueryPlanner) VisitExpr(ctx *parser.ExprContext) any {
 				expression.Aggregate = Min
 			}
 			expression.Measure = aggr.Measure().GetText()
+			q.includeMeasure(expression.Measure)
 		} else if ctx.Measure() != nil {
 			expression.Type = ExprMeasure
 			expression.Measure = ctx.Measure().GetText()
+			q.includeMeasure(expression.Measure)
 		} else if ctx.NUMBER() != nil {
 			expression.Type = ExprLiteral
 			expression.LiteralValue = ctx.NUMBER().GetText()
@@ -361,11 +374,13 @@ func (q *QueryPlanner) VisitScope(ctx *parser.ScopeContext) any {
 	}
 	if ctx.Measure() != nil {
 		scope.Measure = strings.ToLower(ctx.Measure().GetText())
+		q.includeMeasure(scope.Measure)
 	}
 	if ctx.AggregateFunction() != nil {
 		aggr := ctx.AggregateFunction()
 		if aggr.Measure() != nil {
 			scope.Measure = strings.ToLower(aggr.Measure().GetText())
+			q.includeMeasure(scope.Measure)
 		}
 		if aggr.AVERAGE() != nil {
 			scope.Aggregate = Average
