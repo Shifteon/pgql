@@ -160,6 +160,18 @@ var mixedWithOrInParensCte = &queryplanner.Predicate{
 	RightExpr: &queryplanner.Expression{Type: queryplanner.ExprLiteral, LiteralValue: "500"},
 }
 
+// expressions
+
+// g:ben:damage
+var gamePlayerScope = queryplanner.Expression{
+	Type: queryplanner.ExprScope,
+	Scope: queryplanner.Scope{
+		EntityType:  queryplanner.GamePlayerEntity,
+		EntityValue: "ben",
+		Measure:     "damage",
+	},
+}
+
 // predicates
 
 // resuces < 8
@@ -190,6 +202,7 @@ var logicalAndPredicate = queryplanner.Predicate{
 var predicateNotEqual = queryplanner.Predicate{
 	Type:               queryplanner.PredComparison,
 	ComparisonOperator: queryplanner.NotEqual,
+	GrainLevel:         analyzer.GrainSummary,
 	LeftExpr:           &queryplanner.Expression{Type: queryplanner.ExprMeasure, Measure: "damage"},
 	RightExpr:          &queryplanner.Expression{Type: queryplanner.ExprLiteral, LiteralValue: "800"},
 }
@@ -212,3 +225,62 @@ var parensPredicate = queryplanner.Predicate{
 	LeftPred:        &logicalOrPredicateParens,
 	RightPred:       &predicateLesser,
 }
+
+// 80 <= g:ben:damage
+var gamePlayerScopePredicate = queryplanner.Predicate{
+	Type:               queryplanner.PredComparison,
+	ComparisonOperator: queryplanner.LesserOrEqual,
+	GrainLevel:         analyzer.GrainGame,
+	LeftExpr:           &queryplanner.Expression{Type: queryplanner.ExprLiteral, LiteralValue: "80"},
+	RightExpr:          &gamePlayerScope,
+}
+
+// 80 <= g:ben:damage and damage != 800
+var logicalAndGamePlayerScopePred = queryplanner.Predicate{
+	Type:            queryplanner.PredLogical,
+	LogicalOperator: queryplanner.LogicalAnd,
+	GrainLevel:      analyzer.GrainMixed,
+	LeftPred:        &gamePlayerScopePredicate,
+	RightPred:       &predicateNotEqual,
+}
+
+// g:damage < 900
+var gameScopePredicate = queryplanner.Predicate{
+	Type:               queryplanner.PredComparison,
+	ComparisonOperator: queryplanner.LesserThan,
+	LeftExpr: &queryplanner.Expression{
+		Type: queryplanner.ExprScope,
+		Scope: queryplanner.Scope{
+			EntityType:  queryplanner.GameEntity,
+			EntityValue: "g",
+			Measure:     "damage",
+		},
+	},
+	RightExpr: &queryplanner.Expression{Type: queryplanner.ExprLiteral, LiteralValue: "900"},
+}
+
+// From clauses
+
+var teamDimensionFrom = "FROM game_player_stats INNER JOIN games ON game_player_stats.game_id = games.id INNER JOIN teams ON games.team_id = teams.id "
+
+var playerDimensionFrom = "FROM game_player_stats INNER JOIN players ON game_player_stats.player_id = players.id "
+
+var playerDimensionGameFrom = "FROM game_player_stats INNER JOIN players ON game_player_stats.player_id = players.id INNER JOIN games ON game_player_stats.game_id = games.id "
+
+var playerDimensionTeamFrom = "FROM game_player_stats INNER JOIN players ON game_player_stats.player_id = players.id INNER JOIN games ON game_player_stats.game_id = games.id INNER JOIN teams ON games.team_id = teams.id "
+
+var playerDimensionTeamGameFrom = playerDimensionTeamFrom
+
+var teamDimensionPlayerFrom = "FROM game_player_stats INNER JOIN games ON game_player_stats.game_id = games.id INNER JOIN teams ON games.team_id = teams.id INNER JOIN players ON game_player_stats.player_id = players.id "
+
+var teamDimensionPlayerGameFrom = teamDimensionPlayerFrom
+
+var teamDimensionGameFrom = teamDimensionFrom
+
+var gameNumberCteBase = "WITH numbered_games as (SELECT games.id as game_id, games.played_at, games.team_id, DENSE_RANK() OVER(ORDER BY games.played_at NULLS FIRST, games.team_sort_order, games.id) as game_number"
+var qualifiedGamesCteBase = "WITH qualified_games as (SELECT games.id as game_id"
+
+var teamWhere = "WHERE teams.name = "
+var playerWhere = "WHERE players.name = "
+
+var qualifiedGamesCteGroupBy = "GROUP BY games.id"
