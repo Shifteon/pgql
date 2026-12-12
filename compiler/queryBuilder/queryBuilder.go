@@ -21,24 +21,14 @@ const (
 	qualifiedGamesCteName = "qualified_games"
 )
 
-type FilterType int
-
-const (
-	FilterHaving FilterType = iota
-	FilterWhere
-	FilterCte
-	FilterMixed
-)
-
 type cte struct {
-	Sql  string
-	Name string
+	sql  string
+	name string
 }
 
 type filter struct {
-	filterType FilterType
-	sql        string
-	cte        cte
+	whereString  string
+	havingString string
 }
 
 type queryBuilder struct {
@@ -48,7 +38,17 @@ type queryBuilder struct {
 	isAtGameGrain bool
 }
 
-func BuildQuery(q queryplanner.QueryPlan) {
+func BuildQuery(q queryplanner.QueryPlan) (string, error) {
+	/*
+		So building a query should not be too hard. I just have to piece everything together in the right order.
+		I start with anything that would create a CTE because if we have a cte that is what everything else will
+		use in their from and such. So I have the game number CTE. Then I do the filters because these have a chance
+		of creating a CTE and if they do I need to use it later on. After the filter I have all of the CTEs so I need
+		to start building the real body of the query. I can probably just do this in normal SQL written order.
+		First get the SELECT, then get the FROM along with any joins. Then I will get the WHERE if needed, then the
+		GROUP BY, then the HAVING, then the ORDER BY. I do not have support for limit right now.
+	*/
+
 	qb := queryBuilder{
 		queryPlan:     q,
 		isAtGameGrain: q.Grain.GrainLevel == analyzer.GrainGame,
@@ -57,95 +57,140 @@ func BuildQuery(q queryplanner.QueryPlan) {
 	if qb.isAtGameGrain {
 		qb.createGameNumberCte()
 	}
+
+	filter, err := qb.buildFilter()
+	if err != nil {
+		return "", err
+	}
+
+	selectString, err := buildSelectString(q.Projections)
+	if err != nil {
+		return "", err
+	}
+
+	from, err := qb.buildFrom()
+
+	queryString := qb.buildQuery(filter, selectString, from)
+
+	return queryString, nil
 }
 
-/*
-Builds the filter strings needed for the query.
-Returns whereString, then havingString
-*/
-func (q *queryBuilder) buildFilter() (filter, error) {
+func (q *queryBuilder) buildQuery(filter filter, selectString string, fromString string) string {
 	var sb strings.Builder
-	filter := filter{}
-
-	/*
-		If the predicate is mixed, then we always have a CTE and the base, so first we split it into those two groups.
-		If the predicate grain is game and the statement grain is not, then eveything goes into a CTE.
-		If the statement grain is GrainStat then everything goes into the WHERE, otherwise it goes into the HAVING.
-		Everything goes into the HAVING in the CTE
-	*/
-
-	var base *queryplanner.Predicate = nil
-	var cte *queryplanner.Predicate = nil
-
-	if !q.isAtGameGrain && q.queryPlan.Predicate.GrainLevel == analyzer.GrainMixed {
-		c, b, err := splitPredicate(q.queryPlan.Predicate)
-		if err != nil {
-			return filter, err
-		}
-		cte = c
-		base = b
-	}
-
-	// no cte needed
-	if q.queryPlan.Grain.GrainLevel == q.queryPlan.Predicate.GrainLevel || base != nil {
-		// We use WHERE
-		if q.queryPlan.Grain.GrainLevel == analyzer.GrainStat {
-			if base != nil {
-				filter.filterType = FilterMixed
-			} else {
-				filter.filterType = FilterWhere
+	if len(q.ctes) > 0 {
+		sb.WriteString("WITH ")
+		for i, cte := range q.ctes {
+			sb.WriteString(cte.sql)
+			if i < len(q.ctes)-1 {
+				sb.WriteRune(',')
 			}
-			sb.WriteString("WHERE ")
-		} else { // We use HAVING
-			if base != nil {
-				filter.filterType = FilterMixed
-			} else {
-				filter.filterType = FilterHaving
-			}
-			sb.WriteString("HAVING ")
-		}
-		var pred queryplanner.Predicate
-		if base != nil {
-			pred = *base
-		} else {
-			pred = q.queryPlan.Predicate
-		}
-		predicateString, err := buildPredicateString(pred)
-		if err != nil {
-			return filter, err
-		}
-
-		sb.WriteString(predicateString)
-	} else { // we need a cte
-		var pred queryplanner.Predicate
-		if cte != nil {
-			filter.filterType = FilterMixed
-			pred = *cte
-		} else {
-			filter.filterType = FilterCte
-			pred = q.queryPlan.Predicate
-		}
-
-		err := q.createQualifiedGamesCte(pred)
-		if err != nil {
-			return filter, err
+			sb.WriteRune('\n')
 		}
 	}
+	sb.WriteString(selectString)
+	sb.WriteRune('\n')
 
-	filter.sql = sb.String()
+	sb.WriteString(fromString)
+	sb.WriteRune('\n')
 
-	// TODO: maybe don't prepend where or having here?
-	return filter, nil
+	// TODO: This may belong in its own function
+	// handle filtering the entitiy in the FOR clause
+	if filter.whereString == "" {
+		sb.WriteString("WHERE ")
+	} else {
+		sb.WriteString(filter.whereString)
+		sb.WriteString(" AND ")
+	}
+	switch q.queryPlan.Grain.BaseDimension {
+	case analyzer.PlayerDimension:
+		sb.WriteString("")
+	}
+	sb.WriteString(q.queryPlan.Grain.BaseDimensionValue)
+
+	// TODO: Do we need group by or order by or limit?
+
+	return sb.String()
+}
+
+func (q *queryBuilder) buildFilter() (filter, error) {
+	f := filter{}
+
+	// Game-grain queries aggregate per game, so all filters go in HAVING
+	if q.isAtGameGrain {
+		having, err := buildClauseFilter("HAVING ", q.queryPlan.Predicate)
+		if err != nil {
+			return f, err
+		}
+		f.havingString = having
+		return f, nil
+	}
+
+	// Route game-scoped predicates to a CTE and keep any remaining predicate for the main query
+	var basePred *queryplanner.Predicate
+	switch q.queryPlan.Predicate.GrainLevel {
+	case analyzer.GrainGame:
+		if err := q.createQualifiedGamesCte(q.queryPlan.Predicate); err != nil {
+			return f, err
+		}
+		return f, nil
+	case analyzer.GrainMixed:
+		cte, base, err := splitPredicate(q.queryPlan.Predicate)
+		if err != nil {
+			return f, err
+		}
+		if err := q.createQualifiedGamesCte(*cte); err != nil {
+			return f, err
+		}
+		basePred = base
+	case analyzer.GrainSummary, analyzer.GrainStat, analyzer.GrainAgnostic:
+		pred := q.queryPlan.Predicate
+		// Just set this to pred for the main query since there was no split
+		basePred = &pred
+	default:
+		return f, fmt.Errorf("query builder: unhandled grain level: %v", q.queryPlan.Predicate.GrainLevel)
+	}
+
+	if basePred == nil {
+		return f, nil
+	}
+
+	// Place the main query filter in HAVING (aggregated) or WHERE (row-level)
+	switch q.queryPlan.Grain.GrainLevel {
+	case analyzer.GrainSummary:
+		having, err := buildClauseFilter("HAVING ", *basePred)
+		if err != nil {
+			return f, err
+		}
+		f.havingString = having
+	case analyzer.GrainStat:
+		where, err := buildClauseFilter("WHERE ", *basePred)
+		if err != nil {
+			return f, err
+		}
+		f.whereString = where
+	default:
+		return f, fmt.Errorf("query builder: unhandled grain level: %v", q.queryPlan.Grain.GrainLevel)
+	}
+
+	return f, nil
+}
+
+func buildClauseFilter(prefix string, pred queryplanner.Predicate) (string, error) {
+	predString, err := buildPredicateString(pred)
+	if err != nil {
+		return "", err
+	}
+	return prefix + predString, nil
 }
 
 func (q *queryBuilder) createGameNumberCte() error {
-	cte := cte{Name: numberedGamesCteName}
+	cte := cte{name: numberedGamesCteName}
 
 	sql, err := buildGameNumberCteSql(q.queryPlan.Grain, q.queryPlan.IncludedMeasures)
 	if err != nil {
 		return err
 	}
-	cte.Sql = sql
+	cte.sql = sql
 
 	q.ctes = append(q.ctes, cte)
 
@@ -153,17 +198,26 @@ func (q *queryBuilder) createGameNumberCte() error {
 }
 
 func (q *queryBuilder) createQualifiedGamesCte(predicate queryplanner.Predicate) error {
-	cte := cte{Name: qualifiedGamesCteName}
+	cte := cte{name: qualifiedGamesCteName}
 
 	sql, err := buildQualififedGamesCteSql(predicate, q.queryPlan.Grain, q.queryPlan.IncludedMeasures)
 	if err != nil {
 		return err
 	}
-	cte.Sql = sql
+	cte.sql = sql
 
 	q.ctes = append(q.ctes, cte)
 
 	return nil
+}
+
+func (q *queryBuilder) buildFrom() (string, error) {
+	if len(q.ctes) > 0 {
+		cteName := q.ctes[len(q.ctes)-1].name
+		return "FROM " + cteName, nil
+	}
+
+	return buildFromString(q.queryPlan.Grain)
 }
 
 func splitPredicate(p queryplanner.Predicate) (*queryplanner.Predicate, *queryplanner.Predicate, error) {

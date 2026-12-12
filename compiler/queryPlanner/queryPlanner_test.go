@@ -54,7 +54,7 @@ func TestPredicate(t *testing.T) {
 	singlePredicateStatement := createWhereContext("where kills > 2")
 	singlePredicateWant := Predicate{
 		Type:               PredComparison,
-		LeftExpr:           &Expression{Type: ExprMeasure, Measure: "kills", GrainLevel: analyzer.GrainSummary},
+		LeftExpr:           &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "kills", GrainLevel: analyzer.GrainSummary},
 		RightExpr:          &Expression{Type: ExprLiteral, LiteralValue: "2", GrainLevel: analyzer.GrainAgnostic},
 		ComparisonOperator: GreaterThan,
 		GrainLevel:         analyzer.GrainSummary,
@@ -65,14 +65,14 @@ func TestPredicate(t *testing.T) {
 		Type: PredLogical,
 		LeftPred: &Predicate{
 			Type:               PredComparison,
-			LeftExpr:           &Expression{Type: ExprMeasure, Measure: "kills", GrainLevel: analyzer.GrainSummary},
+			LeftExpr:           &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "kills", GrainLevel: analyzer.GrainSummary},
 			RightExpr:          &Expression{Type: ExprLiteral, LiteralValue: "2", GrainLevel: analyzer.GrainAgnostic},
 			ComparisonOperator: GreaterThan,
 			GrainLevel:         analyzer.GrainSummary,
 		},
 		RightPred: &Predicate{
 			Type:               PredComparison,
-			LeftExpr:           &Expression{Type: ExprMeasure, Measure: "damage", GrainLevel: analyzer.GrainSummary},
+			LeftExpr:           &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "damage", GrainLevel: analyzer.GrainSummary},
 			RightExpr:          &Expression{Type: ExprLiteral, LiteralValue: "100", GrainLevel: analyzer.GrainAgnostic},
 			ComparisonOperator: LesserThan,
 			GrainLevel:         analyzer.GrainSummary,
@@ -86,7 +86,7 @@ func TestPredicate(t *testing.T) {
 		Type: PredNot,
 		LeftPred: &Predicate{
 			Type:               PredComparison,
-			LeftExpr:           &Expression{Type: ExprMeasure, Measure: "assists", GrainLevel: analyzer.GrainSummary},
+			LeftExpr:           &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "assists", GrainLevel: analyzer.GrainSummary},
 			RightExpr:          &Expression{Type: ExprLiteral, LiteralValue: "6", GrainLevel: analyzer.GrainAgnostic},
 			ComparisonOperator: Equal,
 			GrainLevel:         analyzer.GrainSummary,
@@ -104,14 +104,14 @@ func TestPredicate(t *testing.T) {
 			IsWithinParens:  true,
 			LeftPred: &Predicate{
 				Type:               PredComparison,
-				LeftExpr:           &Expression{Type: ExprMeasure, Measure: "rescues", GrainLevel: analyzer.GrainSummary},
+				LeftExpr:           &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "rescues", GrainLevel: analyzer.GrainSummary},
 				RightExpr:          &Expression{Type: ExprLiteral, LiteralValue: "2", GrainLevel: analyzer.GrainAgnostic},
 				ComparisonOperator: NotEqual,
 				GrainLevel:         analyzer.GrainSummary,
 			},
 			RightPred: &Predicate{
 				Type:               PredComparison,
-				LeftExpr:           &Expression{Type: ExprMeasure, Measure: "damage", GrainLevel: analyzer.GrainSummary},
+				LeftExpr:           &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "damage", GrainLevel: analyzer.GrainSummary},
 				RightExpr:          &Expression{Type: ExprLiteral, LiteralValue: "900", GrainLevel: analyzer.GrainAgnostic},
 				ComparisonOperator: GreaterOrEqual,
 				GrainLevel:         analyzer.GrainSummary,
@@ -120,7 +120,7 @@ func TestPredicate(t *testing.T) {
 		},
 		RightPred: &Predicate{
 			Type:               PredComparison,
-			LeftExpr:           &Expression{Type: ExprMeasure, Measure: "kills", GrainLevel: analyzer.GrainSummary},
+			LeftExpr:           &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "kills", GrainLevel: analyzer.GrainSummary},
 			RightExpr:          &Expression{Type: ExprLiteral, LiteralValue: "3", GrainLevel: analyzer.GrainAgnostic},
 			ComparisonOperator: LesserOrEqual,
 			GrainLevel:         analyzer.GrainSummary,
@@ -205,9 +205,17 @@ func TestExpression(t *testing.T) {
 	binaryOpWant := Expression{
 		Type:       ExprBinaryOp,
 		Operator:   internal.Add,
-		Left:       &Expression{Type: ExprMeasure, Measure: "kills", GrainLevel: analyzer.GrainSummary},
+		Left:       &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "kills", GrainLevel: analyzer.GrainSummary},
 		Right:      &Expression{Type: ExprLiteral, LiteralValue: "1", GrainLevel: analyzer.GrainAgnostic},
 		GrainLevel: analyzer.GrainSummary,
+	}
+
+	binaryOpGameWant := Expression{
+		Type:       ExprBinaryOp,
+		Operator:   internal.Add,
+		Left:       &Expression{Type: ExprMeasure, Measure: "kills", GrainLevel: analyzer.GrainGame},
+		Right:      &Expression{Type: ExprLiteral, LiteralValue: "1", GrainLevel: analyzer.GrainGame},
+		GrainLevel: analyzer.GrainGame,
 	}
 
 	aggregate := createExprContext("average kills")
@@ -230,7 +238,7 @@ func TestExpression(t *testing.T) {
 			Type:           ExprBinaryOp,
 			IsWithinParens: true,
 			Operator:       internal.Subtract,
-			Left:           &Expression{Type: ExprMeasure, Measure: "rescues", GrainLevel: analyzer.GrainSummary},
+			Left:           &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "rescues", GrainLevel: analyzer.GrainSummary},
 			Right:          &Expression{Type: ExprLiteral, LiteralValue: "2", GrainLevel: analyzer.GrainAgnostic},
 			GrainLevel:     analyzer.GrainSummary,
 		},
@@ -247,10 +255,10 @@ func TestExpression(t *testing.T) {
 			Operator:   internal.Add,
 			Identifier: "ident",
 			Left:       &Expression{Type: ExprLiteral, LiteralValue: "3", GrainLevel: analyzer.GrainAgnostic},
-			Right:      &Expression{Type: ExprMeasure, Measure: "recalls", GrainLevel: analyzer.GrainSummary},
+			Right:      &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "recalls", GrainLevel: analyzer.GrainSummary},
 			GrainLevel: analyzer.GrainSummary,
 		},
-		Right:      &Expression{Type: ExprMeasure, Measure: "kills", GrainLevel: analyzer.GrainSummary},
+		Right:      &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "kills", GrainLevel: analyzer.GrainSummary},
 		GrainLevel: analyzer.GrainSummary,
 	}
 	identifiersAnalyzer := analyzer.Analyzer{
@@ -278,8 +286,10 @@ func TestExpression(t *testing.T) {
 	}
 
 	defaultAnalyzer := analyzer.Analyzer{Grain: analyzer.Grain{GrainLevel: analyzer.GrainSummary}}
+	gameAnalyzer := analyzer.Analyzer{Grain: analyzer.Grain{GrainLevel: analyzer.GrainGame}}
 	testCases := []exprTestCase{
 		{"binary op", *binaryOp, binaryOpWant, defaultAnalyzer, []string{"kills"}},
+		{"binary op (game grain)", *binaryOp, binaryOpGameWant, gameAnalyzer, []string{"kills"}},
 		{"aggregate", *aggregate, aggregateWant, defaultAnalyzer, []string{"kills"}},
 		{"aggregate sum", *aggregateSum, aggregateSumWant, defaultAnalyzer, []string{"kills"}},
 		{"aggregate max", *aggregateMax, aggregateMaxWant, defaultAnalyzer, []string{"kills"}},
@@ -381,7 +391,15 @@ func TestCreateProjections(t *testing.T) {
 			{Measure: "kills"},
 		},
 	}
-	measureProjWant := []Projection{{Type: ProjMeasure, Measure: "kills"}}
+	measureProjWant := []Projection{{Type: ProjAggregate, Aggregate: Sum, Measure: "kills"}}
+
+	measureProjGame := analyzer.Analyzer{
+		Grain: analyzer.Grain{GrainLevel: analyzer.GrainGame},
+		Projections: []analyzer.Projection{
+			{Measure: "kills"},
+		},
+	}
+	measureProjGameWant := []Projection{{Type: ProjMeasure, Measure: "kills"}}
 
 	scopeProj := analyzer.Analyzer{
 		Projections: []analyzer.Projection{
@@ -414,7 +432,7 @@ func TestCreateProjections(t *testing.T) {
 			Expression: Expression{
 				Type:       ExprBinaryOp,
 				Operator:   internal.Add,
-				Left:       &Expression{Type: ExprMeasure, Measure: "kills", GrainLevel: analyzer.GrainSummary},
+				Left:       &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "kills", GrainLevel: analyzer.GrainSummary},
 				Right:      &Expression{Type: ExprLiteral, LiteralValue: "2", GrainLevel: analyzer.GrainAgnostic},
 				GrainLevel: analyzer.GrainSummary,
 			},
@@ -433,7 +451,7 @@ func TestCreateProjections(t *testing.T) {
 			Predicate: Predicate{
 				Type:               PredComparison,
 				ComparisonOperator: GreaterThan,
-				LeftExpr:           &Expression{Type: ExprMeasure, Measure: "damage", GrainLevel: analyzer.GrainSummary},
+				LeftExpr:           &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "damage", GrainLevel: analyzer.GrainSummary},
 				RightExpr:          &Expression{Type: ExprLiteral, LiteralValue: "300", GrainLevel: analyzer.GrainAgnostic},
 				GrainLevel:         analyzer.GrainSummary,
 			},
@@ -447,12 +465,13 @@ func TestCreateProjections(t *testing.T) {
 		},
 	}
 	multipleProjectionsWant := []Projection{
-		{Type: ProjMeasure, Measure: "kills"},
+		{Type: ProjAggregate, Aggregate: Sum, Measure: "kills"},
 		{Type: ProjAggregate, Aggregate: Min, Measure: "damage"},
 	}
 
 	testCases := []createProjectionTestCase{
 		{"Measure projection", measureProj, measureProjWant, []string{"kills"}},
+		{"Measure projection (game grain)", measureProjGame, measureProjGameWant, []string{"kills"}},
 		{"Scope projection", scopeProj, scopeWant, []string{"damage"}},
 		{"Aggregate projection", aggregateProj, aggregateWant, []string{"assists"}},
 		{"Expression projection", expressionProj, expressionProjWant, []string{"kills"}},
@@ -462,7 +481,9 @@ func TestCreateProjections(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			testCase.a.Grain.GrainLevel = analyzer.GrainSummary
+			if testCase.a.Grain.GrainLevel == 0 {
+				testCase.a.Grain.GrainLevel = analyzer.GrainSummary
+			}
 			q := QueryPlanner{
 				Analyzer: testCase.a,
 				QueryPlan: QueryPlan{

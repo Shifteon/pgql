@@ -2,17 +2,13 @@ package main
 
 import (
 	"fmt"
-	"pubql/compiler/analyzer"
-	"pubql/compiler/parser"
-	queryplanner "pubql/compiler/queryPlanner"
-
-	"github.com/antlr4-go/antlr/v4"
+	"pubql/compiler"
 )
 
 func main() {
 	inputString := `show kills
-for player ben
-where kills > 500 or g:damage = 10`
+for team ic
+where g:kills > 500`
 
 	/*
 		   TODO: This kind of logic will move into the compiler module. We will call `compiler.Compile`
@@ -24,18 +20,10 @@ where kills > 500 or g:damage = 10`
 			}
 			Err is for any internal errors that may happen in and Diagnostics is for semantic errors and warnings
 	*/
-	input := antlr.NewInputStream(inputString)
-
-	lexer := parser.NewpgqlLexer(input)
-	stream := antlr.NewCommonTokenStream(lexer, antlr.TokenDefaultChannel)
-
-	parser := parser.NewpgqlParser(stream)
-	tree := parser.Statement()
-
-	analyzer, err := analyzer.Analyze(tree)
+	sqlString, err := compiler.Compile(inputString)
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
-	queryplanner.PlanQuery(analyzer, tree)
+	fmt.Println(sqlString)
 }

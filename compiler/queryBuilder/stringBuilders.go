@@ -23,7 +23,6 @@ var teamIdToFullTeam = map[string]string{
 func buildGameNumberCteSql(g analyzer.Grain, measures []string) (string, error) {
 	var sb strings.Builder
 
-	sb.WriteString("WITH ")
 	sb.WriteString(numberedGamesCteName)
 	sb.WriteString(" as (SELECT games.id as game_id, games.played_at, games.team_id, DENSE_RANK() OVER(ORDER BY games.played_at NULLS FIRST, games.team_sort_order, games.id) as game_number")
 
@@ -65,7 +64,6 @@ func buildGameNumberCteSql(g analyzer.Grain, measures []string) (string, error) 
 
 func buildQualififedGamesCteSql(p queryplanner.Predicate, g analyzer.Grain, measures []string) (string, error) {
 	var sb strings.Builder
-	sb.WriteString("WITH ")
 	sb.WriteString(qualifiedGamesCteName)
 	sb.WriteString(" as (SELECT games.id as game_id")
 
@@ -115,6 +113,10 @@ func buildQualififedGamesCteSql(p queryplanner.Predicate, g analyzer.Grain, meas
 }
 
 func buildSelectString(projections []queryplanner.Projection) (string, error) {
+	if len(projections) == 0 {
+		return "", fmt.Errorf("query builder: no projections provided")
+	}
+
 	var sb strings.Builder
 
 	sb.WriteString("SELECT ")
@@ -131,17 +133,27 @@ func buildSelectString(projections []queryplanner.Projection) (string, error) {
 			}
 			sb.WriteString(aggrString)
 		case queryplanner.ProjExpr:
+			if p.Name == "" {
+				return "", fmt.Errorf("query builder: expression projection missing name")
+			}
 			exprString, err := buildExpressionString(p.Expression)
 			if err != nil {
 				return "", err
 			}
 			sb.WriteString(exprString)
+			sb.WriteString(" as ")
+			sb.WriteString(p.Name)
 		case queryplanner.ProjPred:
+			if p.Name == "" {
+				return "", fmt.Errorf("query builder: predicate projection missing name")
+			}
 			predString, err := buildPredicateString(p.Predicate)
 			if err != nil {
 				return "", err
 			}
 			sb.WriteString(predString)
+			sb.WriteString(" as ")
+			sb.WriteString(p.Name)
 		case queryplanner.ProjScope:
 			scopeString, err := buildScopeString(p.Scope)
 			if err != nil {
@@ -151,7 +163,7 @@ func buildSelectString(projections []queryplanner.Projection) (string, error) {
 		default:
 			return "", fmt.Errorf("query builder: unhandled projection type: %v", p.Type)
 		}
-		if i != pLen {
+		if i != pLen-1 {
 			sb.WriteString(", ")
 		}
 	}
@@ -248,6 +260,8 @@ func buildPredicateString(p queryplanner.Predicate) (string, error) {
 			sb.WriteRune('=')
 		case queryplanner.NotEqual:
 			sb.WriteString("<>")
+		default:
+			return "", fmt.Errorf("query builder: unhandled comparison operator: %v", p.ComparisonOperator)
 		}
 		sb.WriteByte(' ')
 		sb.WriteString(right)
@@ -267,6 +281,8 @@ func buildPredicateString(p queryplanner.Predicate) (string, error) {
 			sb.WriteString("OR")
 		case queryplanner.LogicalAnd:
 			sb.WriteString("AND")
+		default:
+			return "", fmt.Errorf("query builder: unhandled logical operator: %v", p.LogicalOperator)
 		}
 		sb.WriteByte(' ')
 		sb.WriteString(right)
@@ -277,6 +293,8 @@ func buildPredicateString(p queryplanner.Predicate) (string, error) {
 		}
 		sb.WriteString("NOT ")
 		sb.WriteString(left)
+	default:
+		return "", fmt.Errorf("query builder: unhandled predicate type: %v", p.Type)
 	}
 
 	// should always be last I think
@@ -387,7 +405,7 @@ func buildScopeString(s queryplanner.Scope) (string, error) {
 		sb.WriteString(" THEN ")
 		sb.WriteString(s.Measure)
 		sb.WriteString(" ELSE ")
-		if s.Aggregate == queryplanner.Average {
+		if s.Aggregate == queryplanner.Average || s.Aggregate == queryplanner.Max || s.Aggregate == queryplanner.Min {
 			sb.WriteString("null ")
 		} else {
 			sb.WriteString("0 ")
@@ -395,6 +413,8 @@ func buildScopeString(s queryplanner.Scope) (string, error) {
 		sb.WriteString("END")
 	case queryplanner.GameEntity:
 		sb.WriteString(s.Measure)
+	default:
+		return "", fmt.Errorf("query builder: unhandled entity type: %v", s.EntityType)
 	}
 
 	sb.WriteRune(')')
@@ -403,6 +423,10 @@ func buildScopeString(s queryplanner.Scope) (string, error) {
 }
 
 func buildAggregateString(a queryplanner.Aggregate, inner string) (string, error) {
+	if inner == "" {
+		return "", fmt.Errorf("query builder: aggregate inner cannot be empty")
+	}
+
 	var sb strings.Builder
 
 	switch a {

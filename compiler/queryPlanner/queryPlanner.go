@@ -187,6 +187,7 @@ func (q *QueryPlanner) includeMeasure(m string) {
 }
 
 func (q *QueryPlanner) createProjections() {
+	// TODO: Also, I should probably check the grain here and make all measures aggregates depending on the grain
 	for _, projection := range q.Analyzer.Projections {
 		queryProjection := Projection{}
 		if projection.Aggregate != "" {
@@ -207,7 +208,12 @@ func (q *QueryPlanner) createProjections() {
 			queryProjection.Measure = projection.Measure
 			q.includeMeasure(projection.Measure)
 		} else if projection.Measure != "" {
-			queryProjection.Type = ProjMeasure
+			if q.Analyzer.Grain.GrainLevel == analyzer.GrainSummary {
+				queryProjection.Type = ProjAggregate
+				queryProjection.Aggregate = Sum
+			} else {
+				queryProjection.Type = ProjMeasure
+			}
 			queryProjection.Measure = projection.Measure
 			q.includeMeasure(projection.Measure)
 		} else if projection.Expression.ExprCtx != nil {
@@ -340,7 +346,12 @@ func (q *QueryPlanner) VisitExpr(ctx *parser.ExprContext) any {
 			expression.Measure = aggr.Measure().GetText()
 			q.includeMeasure(expression.Measure)
 		} else if ctx.Measure() != nil {
-			expression.Type = ExprMeasure
+			if q.Analyzer.Grain.GrainLevel == analyzer.GrainSummary {
+				expression.Type = ExprAggregate
+				expression.Aggregate = Sum
+			} else {
+				expression.Type = ExprMeasure
+			}
 			expression.Measure = ctx.Measure().GetText()
 			q.includeMeasure(expression.Measure)
 		} else if ctx.NUMBER() != nil {

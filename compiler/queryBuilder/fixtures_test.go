@@ -248,6 +248,7 @@ var logicalAndGamePlayerScopePred = queryplanner.Predicate{
 var gameScopePredicate = queryplanner.Predicate{
 	Type:               queryplanner.PredComparison,
 	ComparisonOperator: queryplanner.LesserThan,
+	GrainLevel:         analyzer.GrainGame,
 	LeftExpr: &queryplanner.Expression{
 		Type: queryplanner.ExprScope,
 		Scope: queryplanner.Scope{
@@ -277,8 +278,8 @@ var teamDimensionPlayerGameFrom = teamDimensionPlayerFrom
 
 var teamDimensionGameFrom = teamDimensionFrom
 
-var gameNumberCteBase = "WITH numbered_games as (SELECT games.id as game_id, games.played_at, games.team_id, DENSE_RANK() OVER(ORDER BY games.played_at NULLS FIRST, games.team_sort_order, games.id) as game_number"
-var qualifiedGamesCteBase = "WITH qualified_games as (SELECT games.id as game_id"
+var gameNumberCteBase = "numbered_games as (SELECT games.id as game_id, games.played_at, games.team_id, DENSE_RANK() OVER(ORDER BY games.played_at NULLS FIRST, games.team_sort_order, games.id) as game_number"
+var qualifiedGamesCteBase = "qualified_games as (SELECT games.id as game_id"
 
 var teamWhere = "WHERE teams.name = "
 var playerWhere = "WHERE players.name = "
