@@ -1,6 +1,6 @@
 package internal
 
-import "pubql/compiler/parser"
+import "grainql/compiler/parser"
 
 type Operator int
 

@@ -1,10 +1,10 @@
 package compiler
 
 import (
-	"pubql/compiler/analyzer"
-	"pubql/compiler/parser"
-	querybuilder "pubql/compiler/queryBuilder"
-	queryplanner "pubql/compiler/queryPlanner"
+	"grainql/compiler/analyzer"
+	"grainql/compiler/parser"
+	querybuilder "grainql/compiler/queryBuilder"
+	queryplanner "grainql/compiler/queryPlanner"
 
 	"github.com/antlr4-go/antlr/v4"
 )

@@ -1,8 +1,8 @@
 package querybuilder
 
 import (
-	"pubql/compiler/analyzer"
-	queryplanner "pubql/compiler/queryPlanner"
+	"grainql/compiler/analyzer"
+	queryplanner "grainql/compiler/queryPlanner"
 )
 
 var oneMixedInput = queryplanner.Predicate{

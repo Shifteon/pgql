@@ -2,9 +2,9 @@ package querybuilder
 
 import (
 	"fmt"
-	"pubql/compiler/analyzer"
-	"pubql/compiler/internal"
-	queryplanner "pubql/compiler/queryPlanner"
+	"grainql/compiler/analyzer"
+	"grainql/compiler/internal"
+	queryplanner "grainql/compiler/queryPlanner"
 	"strings"
 )
 

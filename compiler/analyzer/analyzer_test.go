@@ -1,8 +1,8 @@
 package analyzer
 
 import (
-	"pubql/compiler/internal/testutil"
-	"pubql/compiler/parser"
+	"grainql/compiler/internal/testutil"
+	"grainql/compiler/parser"
 	"strings"
 	"testing"
 

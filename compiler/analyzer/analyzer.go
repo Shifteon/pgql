@@ -2,8 +2,8 @@ package analyzer
 
 import (
 	"fmt"
-	"pubql/compiler/internal"
-	"pubql/compiler/parser"
+	"grainql/compiler/internal"
+	"grainql/compiler/parser"
 	"slices"
 	"strings"
 

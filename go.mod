@@ -1,4 +1,4 @@
-module pubql
+module grainql
 
 go 1.26.4
 

@@ -1,9 +1,9 @@
 package querybuilder
 
 import (
-	"pubql/compiler/analyzer"
-	"pubql/compiler/internal/testutil"
-	queryplanner "pubql/compiler/queryPlanner"
+	"grainql/compiler/analyzer"
+	"grainql/compiler/internal/testutil"
+	queryplanner "grainql/compiler/queryPlanner"
 	"testing"
 )
 

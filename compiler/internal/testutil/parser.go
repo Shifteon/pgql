@@ -1,7 +1,7 @@
 package testutil
 
 import (
-	"pubql/compiler/parser"
+	"grainql/compiler/parser"
 
 	"github.com/antlr4-go/antlr/v4"
 )

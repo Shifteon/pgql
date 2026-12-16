@@ -1,9 +1,9 @@
 package queryplanner
 
 import (
-	"pubql/compiler/analyzer"
-	"pubql/compiler/internal"
-	"pubql/compiler/parser"
+	"grainql/compiler/analyzer"
+	"grainql/compiler/internal"
+	"grainql/compiler/parser"
 	"slices"
 	"strings"
 

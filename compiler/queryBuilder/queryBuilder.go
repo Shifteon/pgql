@@ -2,8 +2,8 @@ package querybuilder
 
 import (
 	"fmt"
-	"pubql/compiler/analyzer"
-	queryplanner "pubql/compiler/queryPlanner"
+	"grainql/compiler/analyzer"
+	queryplanner "grainql/compiler/queryPlanner"
 	"slices"
 	"strings"
 )
