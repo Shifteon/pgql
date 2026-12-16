@@ -6,9 +6,9 @@ import (
 )
 
 func main() {
-	inputString := `show kills
+	inputString := `show average damage
 for team ic
-where g:kills > 500`
+where g:kills > 5`
 
 	/*
 		   TODO: This kind of logic will move into the compiler module. We will call `compiler.Compile`

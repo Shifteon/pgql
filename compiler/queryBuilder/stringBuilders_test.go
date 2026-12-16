@@ -564,151 +564,64 @@ func TestBuildRequestedMeasuresString(t *testing.T) {
 	}
 }
 
-type buildGameNumberCteSqlTestCase struct {
+type buildCteBodyTestCase struct {
 	name          string
 	inputGrain    analyzer.Grain
 	inputMeasures []string
+	fromString    string
+	includeWhere  bool
 	expected      string
 	expectedErr   string
 }
 
-func TestBuildGameNumberCteSql(t *testing.T) {
-	testCases := []buildGameNumberCteSqlTestCase{
+func TestBuildCteBody(t *testing.T) {
+	testCases := []buildCteBodyTestCase{
 		{
-			name:       "No measures, player dimension",
-			inputGrain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben"},
-			expected:   gameNumberCteBase + " " + playerDimensionGameFrom + "\n" + playerWhere + "'ben')",
+			name:         "Player dimension, no measures, with WHERE",
+			inputGrain:   analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben"},
+			fromString:   playerDimensionGameFrom,
+			includeWhere: true,
+			expected:     " " + playerDimensionGameFrom + "\n" + playerWhere + "'ben'",
 		},
 		{
-			name:       "No measures, team dimension",
-			inputGrain: analyzer.Grain{BaseDimension: analyzer.TeamDimension, BaseDimensionValue: "it"},
-			expected:   gameNumberCteBase + " " + teamDimensionGameFrom + "\n" + teamWhere + "'Isaac, Trenton')",
-		},
-		{
-			name:          "One measure, player dimension",
-			inputGrain:    analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "cody"},
-			inputMeasures: []string{"damage"},
-			expected:      gameNumberCteBase + ", damage " + playerDimensionGameFrom + "\n" + playerWhere + "'cody')",
-		},
-		{
-			name:          "One measure, team dimension",
+			name:          "Team dimension, one measure, with WHERE",
 			inputGrain:    analyzer.Grain{BaseDimension: analyzer.TeamDimension, BaseDimensionValue: "ic"},
 			inputMeasures: []string{"rescues"},
-			expected:      gameNumberCteBase + ", rescues " + teamDimensionGameFrom + "\n" + teamWhere + "'Isaac, Cody')",
+			fromString:    teamDimensionGameFrom,
+			includeWhere:  true,
+			expected:      ", rescues " + teamDimensionGameFrom + "\n" + teamWhere + "'Isaac, Cody'",
 		},
 		{
-			name:          "Multiple measures, player dimension",
-			inputGrain:    analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "isaac"},
-			inputMeasures: []string{"kills", "assists", "damage"},
-			expected:      gameNumberCteBase + ", kills, assists, damage " + playerDimensionGameFrom + "\n" + playerWhere + "'isaac')",
-		},
-		{
-			name:          "Multiple measures, team dimension",
+			name:          "Team dimension, multiple measures, with WHERE",
 			inputGrain:    analyzer.Grain{BaseDimension: analyzer.TeamDimension, BaseDimensionValue: "icb"},
 			inputMeasures: []string{"recalls", "kills"},
-			expected:      gameNumberCteBase + ", recalls, kills " + teamDimensionGameFrom + "\n" + teamWhere + "'Isaac, Cody, Ben')",
+			fromString:    teamDimensionGameFrom,
+			includeWhere:  true,
+			expected:      ", recalls, kills " + teamDimensionGameFrom + "\n" + teamWhere + "'Isaac, Cody, Ben'",
 		},
 		{
-			name:       "Player dimension, game refinement already present",
-			inputGrain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", Refinements: []analyzer.Dimension{analyzer.GameDimension}},
-			expected:   gameNumberCteBase + " " + playerDimensionGameFrom + "\n" + playerWhere + "'ben')",
+			name:          "Skips WHERE when includeWhere is false",
+			inputGrain:    analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben"},
+			inputMeasures: []string{"kills", "damage"},
+			fromString:    "FROM numbered_games",
+			includeWhere:  false,
+			expected:      ", kills, damage FROM numbered_games",
 		},
 		{
-			name:        "Errors on unhandled base dimension",
-			inputGrain:  analyzer.Grain{BaseDimension: 999},
-			expectedErr: "query builder: unhandled base dimension: 999",
-		},
-		{
-			name:        "Errors on invalid refinement dimension",
-			inputGrain:  analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", Refinements: []analyzer.Dimension{999}},
-			expectedErr: "query builder: unhandled refinement dimension: 999",
+			name:         "Errors on unhandled base dimension when includeWhere is true",
+			inputGrain:   analyzer.Grain{BaseDimension: 999},
+			fromString:   playerDimensionGameFrom,
+			includeWhere: true,
+			expectedErr:  "query builder: unhandled base dimension: 999",
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			s, err := buildGameNumberCteSql(testCase.inputGrain, testCase.inputMeasures)
+			s, err := buildCteBody(testCase.inputGrain, testCase.inputMeasures, testCase.fromString, testCase.includeWhere)
 
 			if testCase.expectedErr == "" && err != nil {
-				t.Errorf("Expected not error, but got: %v", err)
-			}
-
-			if testCase.expected != "" && testCase.expected != s {
-				t.Errorf("Expected: %q, Got: %q", testCase.expected, s)
-			}
-
-			if testCase.expectedErr != "" {
-				if err == nil {
-					t.Errorf("Expected error: %v, Got: nil", testCase.expectedErr)
-				} else if testCase.expectedErr != err.Error() {
-					t.Errorf("Expected error: %v, Got: %v", testCase.expectedErr, err)
-				}
-			}
-		})
-	}
-}
-
-type buildQualififedGamesCteSqlTestCase struct {
-	name           string
-	inputPredicate queryplanner.Predicate
-	inputGrain     analyzer.Grain
-	inputMeasures  []string
-	expected       string
-	expectedErr    string
-}
-
-func TestBuildQualifedGamesCteSql(t *testing.T) {
-	testCases := []buildQualififedGamesCteSqlTestCase{
-		{
-			name:           "Player dimension, game scope",
-			inputPredicate: gameScopePredicate,
-			inputGrain:     analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "trenton"},
-			expected:       qualifiedGamesCteBase + " " + playerDimensionGameFrom + "\n" + playerWhere + "'trenton'\n" + qualifiedGamesCteGroupBy + "\nHAVING SUM(damage) < 900)",
-		},
-		{
-			name:           "Team dimension, game player scope",
-			inputPredicate: gamePlayerScopePredicate,
-			inputGrain:     analyzer.Grain{BaseDimension: analyzer.TeamDimension, BaseDimensionValue: "icb"},
-			expected:       qualifiedGamesCteBase + " " + teamDimensionGameFrom + "\n" + teamWhere + "'Isaac, Cody, Ben'\n" + qualifiedGamesCteGroupBy + "\nHAVING 80 <= SUM(CASE WHEN players.name = 'ben' THEN damage ELSE 0 END))",
-		},
-		{
-			name:           "Player dimension, with measures",
-			inputPredicate: gameScopePredicate,
-			inputGrain:     analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "cody"},
-			inputMeasures:  []string{"kills", "assists"},
-			expected:       qualifiedGamesCteBase + ", kills, assists " + playerDimensionGameFrom + "\n" + playerWhere + "'cody'\n" + qualifiedGamesCteGroupBy + "\nHAVING SUM(damage) < 900)",
-		},
-		{
-			name:           "Player dimension, game refinement already present",
-			inputPredicate: gameScopePredicate,
-			inputGrain:     analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "trenton", Refinements: []analyzer.Dimension{analyzer.GameDimension}},
-			expected:       qualifiedGamesCteBase + " " + playerDimensionGameFrom + "\n" + playerWhere + "'trenton'\n" + qualifiedGamesCteGroupBy + "\nHAVING SUM(damage) < 900)",
-		},
-		{
-			name:        "Errors on invalid base dimension",
-			inputGrain:  analyzer.Grain{BaseDimension: 999},
-			expectedErr: "query builder: unhandled base dimension: 999",
-		},
-		{
-			name:           "Errors on invalid refinement dimension",
-			inputPredicate: gameScopePredicate,
-			inputGrain:     analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "trenton", Refinements: []analyzer.Dimension{999}},
-			expectedErr:    "query builder: unhandled refinement dimension: 999",
-		},
-		{
-			name:           "Errors on invalid predicate",
-			inputPredicate: queryplanner.Predicate{Type: 999},
-			inputGrain:     analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "trenton"},
-			expectedErr:    "query builder: unhandled predicate type: 999",
-		},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			s, err := buildQualififedGamesCteSql(testCase.inputPredicate, testCase.inputGrain, testCase.inputMeasures)
-
-			if testCase.expectedErr == "" && err != nil {
-				t.Errorf("Expected not error, but got: %v", err)
+				t.Errorf("Expected no error, but got: %v", err)
 			}
 
 			if testCase.expected != "" && testCase.expected != s {

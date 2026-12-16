@@ -213,9 +213,17 @@ func TestExpression(t *testing.T) {
 	binaryOpGameWant := Expression{
 		Type:       ExprBinaryOp,
 		Operator:   internal.Add,
-		Left:       &Expression{Type: ExprMeasure, Measure: "kills", GrainLevel: analyzer.GrainGame},
+		Left:       &Expression{Type: ExprAggregate, Aggregate: Sum, Measure: "kills", GrainLevel: analyzer.GrainGame},
 		Right:      &Expression{Type: ExprLiteral, LiteralValue: "1", GrainLevel: analyzer.GrainGame},
 		GrainLevel: analyzer.GrainGame,
+	}
+
+	binaryOpStatWant := Expression{
+		Type:       ExprBinaryOp,
+		Operator:   internal.Add,
+		Left:       &Expression{Type: ExprMeasure, Measure: "kills", GrainLevel: analyzer.GrainStat},
+		Right:      &Expression{Type: ExprLiteral, LiteralValue: "1", GrainLevel: analyzer.GrainAgnostic},
+		GrainLevel: analyzer.GrainStat,
 	}
 
 	aggregate := createExprContext("average kills")
@@ -287,9 +295,11 @@ func TestExpression(t *testing.T) {
 
 	defaultAnalyzer := analyzer.Analyzer{Grain: analyzer.Grain{GrainLevel: analyzer.GrainSummary}}
 	gameAnalyzer := analyzer.Analyzer{Grain: analyzer.Grain{GrainLevel: analyzer.GrainGame}}
+	statAnalyzer := analyzer.Analyzer{Grain: analyzer.Grain{GrainLevel: analyzer.GrainStat}}
 	testCases := []exprTestCase{
 		{"binary op", *binaryOp, binaryOpWant, defaultAnalyzer, []string{"kills"}},
 		{"binary op (game grain)", *binaryOp, binaryOpGameWant, gameAnalyzer, []string{"kills"}},
+		{"binary op (stat grain)", *binaryOp, binaryOpStatWant, statAnalyzer, []string{"kills"}},
 		{"aggregate", *aggregate, aggregateWant, defaultAnalyzer, []string{"kills"}},
 		{"aggregate sum", *aggregateSum, aggregateSumWant, defaultAnalyzer, []string{"kills"}},
 		{"aggregate max", *aggregateMax, aggregateMaxWant, defaultAnalyzer, []string{"kills"}},
@@ -399,7 +409,15 @@ func TestCreateProjections(t *testing.T) {
 			{Measure: "kills"},
 		},
 	}
-	measureProjGameWant := []Projection{{Type: ProjMeasure, Measure: "kills"}}
+	measureProjGameWant := []Projection{{Type: ProjAggregate, Aggregate: Sum, Measure: "kills"}}
+
+	measureProjStat := analyzer.Analyzer{
+		Grain: analyzer.Grain{GrainLevel: analyzer.GrainStat},
+		Projections: []analyzer.Projection{
+			{Measure: "kills"},
+		},
+	}
+	measureProjStatWant := []Projection{{Type: ProjMeasure, Measure: "kills"}}
 
 	scopeProj := analyzer.Analyzer{
 		Projections: []analyzer.Projection{
@@ -472,6 +490,7 @@ func TestCreateProjections(t *testing.T) {
 	testCases := []createProjectionTestCase{
 		{"Measure projection", measureProj, measureProjWant, []string{"kills"}},
 		{"Measure projection (game grain)", measureProjGame, measureProjGameWant, []string{"kills"}},
+		{"Measure projection (stat grain)", measureProjStat, measureProjStatWant, []string{"kills"}},
 		{"Scope projection", scopeProj, scopeWant, []string{"damage"}},
 		{"Aggregate projection", aggregateProj, aggregateWant, []string{"assists"}},
 		{"Expression projection", expressionProj, expressionProjWant, []string{"kills"}},

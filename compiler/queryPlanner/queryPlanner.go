@@ -26,6 +26,8 @@ import (
 * Aggregate filters are simpler because you basically just put them in the having
 **/
 
+const GameNumberMeasure = "game_number"
+
 type EntityType int
 
 const (
@@ -175,6 +177,9 @@ func PlanQuery(a analyzer.Analyzer, tree antlr.ParseTree) QueryPlan {
 	}
 
 	queryPlanner.Visit(tree)
+	if a.Grain.GrainLevel == analyzer.GrainGame || a.IsSequential {
+		queryPlanner.includeMeasure(GameNumberMeasure)
+	}
 	queryPlanner.createProjections()
 
 	return queryPlanner.QueryPlan
@@ -187,7 +192,6 @@ func (q *QueryPlanner) includeMeasure(m string) {
 }
 
 func (q *QueryPlanner) createProjections() {
-	// TODO: Also, I should probably check the grain here and make all measures aggregates depending on the grain
 	for _, projection := range q.Analyzer.Projections {
 		queryProjection := Projection{}
 		if projection.Aggregate != "" {
@@ -208,7 +212,8 @@ func (q *QueryPlanner) createProjections() {
 			queryProjection.Measure = projection.Measure
 			q.includeMeasure(projection.Measure)
 		} else if projection.Measure != "" {
-			if q.Analyzer.Grain.GrainLevel == analyzer.GrainSummary {
+			// We implicitly use SUM for aggregate grains (summary and game)
+			if q.Analyzer.Grain.GrainLevel == analyzer.GrainSummary || q.Analyzer.Grain.GrainLevel == analyzer.GrainGame {
 				queryProjection.Type = ProjAggregate
 				queryProjection.Aggregate = Sum
 			} else {
@@ -346,7 +351,7 @@ func (q *QueryPlanner) VisitExpr(ctx *parser.ExprContext) any {
 			expression.Measure = aggr.Measure().GetText()
 			q.includeMeasure(expression.Measure)
 		} else if ctx.Measure() != nil {
-			if q.Analyzer.Grain.GrainLevel == analyzer.GrainSummary {
+			if q.Analyzer.Grain.GrainLevel == analyzer.GrainSummary || q.Analyzer.Grain.GrainLevel == analyzer.GrainGame {
 				expression.Type = ExprAggregate
 				expression.Aggregate = Sum
 			} else {

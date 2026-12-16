@@ -5,7 +5,6 @@ import (
 	"pubql/compiler/analyzer"
 	"pubql/compiler/internal"
 	queryplanner "pubql/compiler/queryPlanner"
-	"slices"
 	"strings"
 )
 
@@ -20,11 +19,8 @@ var teamIdToFullTeam = map[string]string{
 	"it":   "Isaac, Trenton",
 }
 
-func buildGameNumberCteSql(g analyzer.Grain, measures []string) (string, error) {
+func buildCteBody(g analyzer.Grain, measures []string, fromString string, includeWhere bool) (string, error) {
 	var sb strings.Builder
-
-	sb.WriteString(numberedGamesCteName)
-	sb.WriteString(" as (SELECT games.id as game_id, games.played_at, games.team_id, DENSE_RANK() OVER(ORDER BY games.played_at NULLS FIRST, games.team_sort_order, games.id) as game_number")
 
 	if len(measures) > 0 {
 		sb.WriteString(", ")
@@ -32,82 +28,24 @@ func buildGameNumberCteSql(g analyzer.Grain, measures []string) (string, error) 
 	}
 
 	sb.WriteRune(' ')
-	// all ctes operate at the game grain
-	if !slices.Contains(g.Refinements, analyzer.GameDimension) {
-		g.Refinements = append(g.Refinements, analyzer.GameDimension)
-	}
-	fromString, err := buildFromString(g)
-	if err != nil {
-		return "", err
-	}
 	sb.WriteString(fromString)
 
-	switch g.BaseDimension {
-	case analyzer.TeamDimension:
-		sb.WriteString("\nWHERE teams.name = ")
-		sb.WriteString("'")
-		sb.WriteString(teamIdToFullTeam[g.BaseDimensionValue])
-		sb.WriteString("'")
-	case analyzer.PlayerDimension:
-		sb.WriteString("\nWHERE players.name = ")
-		sb.WriteString("'")
-		sb.WriteString(g.BaseDimensionValue)
-		sb.WriteString("'")
-	default:
-		return "", fmt.Errorf("query builder: unhandled base dimension: %v", g.BaseDimension)
+	if includeWhere {
+		switch g.BaseDimension {
+		case analyzer.TeamDimension:
+			sb.WriteString("\nWHERE teams.name = ")
+			sb.WriteString("'")
+			sb.WriteString(teamIdToFullTeam[g.BaseDimensionValue])
+			sb.WriteString("'")
+		case analyzer.PlayerDimension:
+			sb.WriteString("\nWHERE players.name = ")
+			sb.WriteString("'")
+			sb.WriteString(g.BaseDimensionValue)
+			sb.WriteString("'")
+		default:
+			return "", fmt.Errorf("query builder: unhandled base dimension: %v", g.BaseDimension)
+		}
 	}
-
-	sb.WriteRune(')')
-
-	return sb.String(), nil
-}
-
-func buildQualififedGamesCteSql(p queryplanner.Predicate, g analyzer.Grain, measures []string) (string, error) {
-	var sb strings.Builder
-	sb.WriteString(qualifiedGamesCteName)
-	sb.WriteString(" as (SELECT games.id as game_id")
-
-	if len(measures) > 0 {
-		sb.WriteString(", ")
-		sb.WriteString(buildRequestedMeasuresString(measures))
-	}
-
-	sb.WriteRune(' ')
-	// all ctes operate at the game grain
-	if !slices.Contains(g.Refinements, analyzer.GameDimension) {
-		g.Refinements = append(g.Refinements, analyzer.GameDimension)
-	}
-	fromString, err := buildFromString(g)
-	if err != nil {
-		return "", err
-	}
-	sb.WriteString(fromString)
-
-	switch g.BaseDimension {
-	case analyzer.TeamDimension:
-		sb.WriteString("\nWHERE teams.name = ")
-		sb.WriteString("'")
-		sb.WriteString(teamIdToFullTeam[g.BaseDimensionValue])
-		sb.WriteString("'")
-	case analyzer.PlayerDimension:
-		sb.WriteString("\nWHERE players.name = ")
-		sb.WriteString("'")
-		sb.WriteString(g.BaseDimensionValue)
-		sb.WriteString("'")
-	default:
-		return "", fmt.Errorf("query builder: unhandled base dimension: %v", g.BaseDimension)
-	}
-
-	sb.WriteString("\nGROUP BY games.id")
-
-	sb.WriteString("\nHAVING ")
-	predString, err := buildPredicateString(p)
-	if err != nil {
-		return "", err
-	}
-	sb.WriteString(predString)
-
-	sb.WriteRune(')')
 
 	return sb.String(), nil
 }

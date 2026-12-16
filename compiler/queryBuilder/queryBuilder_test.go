@@ -181,14 +181,33 @@ type createGameNumberCteTestCase struct {
 func TestCreateGameNumberCte(t *testing.T) {
 	testCases := []createGameNumberCteTestCase{
 		{
-			name: "Valid player grain and measures",
+			name: "Valid player grain",
 			queryPlan: queryplanner.QueryPlan{
-				Grain:            analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben"},
-				IncludedMeasures: []string{"kills", "damage"},
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben"},
 			},
 			expectedCte: cte{
 				name: numberedGamesCteName,
-				sql:  gameNumberCteBase + ", kills, damage " + playerDimensionGameFrom + "\n" + playerWhere + "'ben')",
+				sql:  gameNumberCteBase + " " + playerDimensionGameFrom + "\n" + playerWhere + "'ben'\nGROUP BY games.id)",
+			},
+		},
+		{
+			name: "Valid team grain",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.TeamDimension, BaseDimensionValue: "it"},
+			},
+			expectedCte: cte{
+				name: numberedGamesCteName,
+				sql:  gameNumberCteBase + " " + teamDimensionGameFrom + "\n" + teamWhere + "'Isaac, Trenton'\nGROUP BY games.id)",
+			},
+		},
+		{
+			name: "Player grain with game refinement already present",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", Refinements: []analyzer.Dimension{analyzer.GameDimension}},
+			},
+			expectedCte: cte{
+				name: numberedGamesCteName,
+				sql:  gameNumberCteBase + " " + playerDimensionGameFrom + "\n" + playerWhere + "'ben'\nGROUP BY games.id)",
 			},
 		},
 		{
@@ -197,6 +216,13 @@ func TestCreateGameNumberCte(t *testing.T) {
 				Grain: analyzer.Grain{BaseDimension: 999},
 			},
 			expectedErr: "query builder: unhandled base dimension: 999",
+		},
+		{
+			name: "Errors on invalid refinement dimension",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", Refinements: []analyzer.Dimension{999}},
+			},
+			expectedErr: "query builder: unhandled refinement dimension: 999",
 		},
 	}
 
@@ -234,6 +260,7 @@ func TestCreateGameNumberCte(t *testing.T) {
 type createQualifiedGamesCteTestCase struct {
 	name        string
 	queryPlan   queryplanner.QueryPlan
+	priorCtes   []cte
 	predicate   queryplanner.Predicate
 	expectedCte cte
 	expectedErr string
@@ -242,15 +269,25 @@ type createQualifiedGamesCteTestCase struct {
 func TestCreateQualifiedGamesCte(t *testing.T) {
 	testCases := []createQualifiedGamesCteTestCase{
 		{
-			name: "Valid predicate, grain, and measures",
+			name: "Player grain",
 			queryPlan: queryplanner.QueryPlan{
-				Grain:            analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "trenton"},
-				IncludedMeasures: []string{"kills"},
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "trenton"},
 			},
 			predicate: gameScopePredicate,
 			expectedCte: cte{
 				name: qualifiedGamesCteName,
-				sql:  qualifiedGamesCteBase + ", kills " + playerDimensionGameFrom + "\n" + playerWhere + "'trenton'\n" + qualifiedGamesCteGroupBy + "\nHAVING SUM(damage) < 900)",
+				sql:  qualifiedGamesCteBase + " " + playerDimensionGameFrom + "\n" + playerWhere + "'trenton'\n" + qualifiedGamesCteGroupBy + "\nHAVING SUM(damage) < 900)",
+			},
+		},
+		{
+			name: "Team grain and game player scope",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.TeamDimension, BaseDimensionValue: "icb"},
+			},
+			predicate: gamePlayerScopePredicate,
+			expectedCte: cte{
+				name: qualifiedGamesCteName,
+				sql:  qualifiedGamesCteBase + " " + teamDimensionGameFrom + "\n" + teamWhere + "'Isaac, Cody, Ben'\n" + qualifiedGamesCteGroupBy + "\nHAVING 80 <= SUM(CASE WHEN players.name = 'ben' THEN damage ELSE 0 END))",
 			},
 		},
 		{
@@ -261,11 +298,30 @@ func TestCreateQualifiedGamesCte(t *testing.T) {
 			predicate:   gameScopePredicate,
 			expectedErr: "query builder: unhandled base dimension: 999",
 		},
+		{
+			name: "Errors on invalid refinement dimension",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "trenton", Refinements: []analyzer.Dimension{999}},
+			},
+			predicate:   gameScopePredicate,
+			expectedErr: "query builder: unhandled refinement dimension: 999",
+		},
+		{
+			name: "Errors on invalid predicate",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "trenton"},
+			},
+			predicate:   queryplanner.Predicate{Type: 999},
+			expectedErr: "query builder: unhandled predicate type: 999",
+		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			qb := queryBuilder{queryPlan: testCase.queryPlan}
+			qb := queryBuilder{
+				queryPlan: testCase.queryPlan,
+				ctes:      append([]cte(nil), testCase.priorCtes...),
+			}
 			err := qb.createQualifiedGamesCte(testCase.predicate)
 
 			if testCase.expectedErr == "" && err != nil {
@@ -278,17 +334,19 @@ func TestCreateQualifiedGamesCte(t *testing.T) {
 				} else if err.Error() != testCase.expectedErr {
 					t.Errorf("Expected error: %v, Got: %v", testCase.expectedErr, err)
 				}
-				if len(qb.ctes) != 0 {
-					t.Errorf("Expected no CTEs to be added on error, got %d", len(qb.ctes))
+				if len(qb.ctes) != len(testCase.priorCtes) {
+					t.Errorf("Expected CTEs count %d on error, got %d", len(testCase.priorCtes), len(qb.ctes))
 				}
 				return
 			}
 
-			if len(qb.ctes) != 1 {
-				t.Fatalf("Expected 1 CTE, got %d", len(qb.ctes))
+			expectedLen := len(testCase.priorCtes) + 1
+			if len(qb.ctes) != expectedLen {
+				t.Fatalf("Expected %d CTE(s), got %d", expectedLen, len(qb.ctes))
 			}
-			if qb.ctes[0] != testCase.expectedCte {
-				t.Errorf("Expected CTE %+v, got %+v", testCase.expectedCte, qb.ctes[0])
+			gotCte := qb.ctes[len(qb.ctes)-1]
+			if gotCte != testCase.expectedCte {
+				t.Errorf("Expected CTE %+v, got %+v", testCase.expectedCte, gotCte)
 			}
 		})
 	}
@@ -415,12 +473,21 @@ func TestBuildFilter(t *testing.T) {
 			expectedCtes:   1,
 		},
 		{
+			name:           "Empty predicate",
+			queryPlan:      queryplanner.QueryPlan{Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", GrainLevel: analyzer.GrainSummary}},
+			expectedFilter: filter{isEmpty: true},
+			expectedCtes:   0,
+		},
+		{
 			name: "Errors on unhandled predicate grain level",
 			queryPlan: queryplanner.QueryPlan{
-				Grain:     analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", GrainLevel: analyzer.GrainSummary},
-				Predicate: queryplanner.Predicate{},
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", GrainLevel: analyzer.GrainSummary},
+				Predicate: queryplanner.Predicate{
+					GrainLevel: 999,
+					LeftExpr:   &queryplanner.Expression{Type: queryplanner.ExprLiteral, LiteralValue: "1"},
+				},
 			},
-			expectedErr: "query builder: unhandled grain level: 0",
+			expectedErr: "query builder: unhandled grain level: 999",
 		},
 		{
 			name: "Errors on unhandled statement grain level",
@@ -433,16 +500,24 @@ func TestBuildFilter(t *testing.T) {
 		{
 			name: "Errors on invalid mixed predicate",
 			queryPlan: queryplanner.QueryPlan{
-				Grain:     analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", GrainLevel: analyzer.GrainSummary},
-				Predicate: queryplanner.Predicate{Type: queryplanner.PredComparison, GrainLevel: analyzer.GrainMixed},
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", GrainLevel: analyzer.GrainSummary},
+				Predicate: queryplanner.Predicate{
+					Type:       queryplanner.PredComparison,
+					GrainLevel: analyzer.GrainMixed,
+					LeftExpr:   &queryplanner.Expression{Type: queryplanner.ExprLiteral, LiteralValue: "1"},
+				},
 			},
 			expectedErr: "query builder: Invalid state reached! Expected predicate with mixed grain to be logical and but got Type: 0 and Logical Operator: 0",
 		},
 		{
 			name: "Errors on invalid base predicate",
 			queryPlan: queryplanner.QueryPlan{
-				Grain:     analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", GrainLevel: analyzer.GrainSummary},
-				Predicate: queryplanner.Predicate{Type: 999, GrainLevel: analyzer.GrainSummary},
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", GrainLevel: analyzer.GrainSummary},
+				Predicate: queryplanner.Predicate{
+					Type:       999,
+					GrainLevel: analyzer.GrainSummary,
+					LeftExpr:   &queryplanner.Expression{Type: queryplanner.ExprLiteral, LiteralValue: "1"},
+				},
 			},
 			expectedErr: "query builder: unhandled predicate type: 999",
 		},
@@ -482,6 +557,326 @@ func TestBuildFilter(t *testing.T) {
 			}
 			if len(qb.ctes) != testCase.expectedCtes {
 				t.Errorf("Expected %d CTE(s), got %d", testCase.expectedCtes, len(qb.ctes))
+			}
+		})
+	}
+}
+
+type buildFromTestCase struct {
+	name        string
+	queryPlan   queryplanner.QueryPlan
+	ctes        []cte
+	expected    string
+	expectedErr string
+}
+
+func TestBuildFrom(t *testing.T) {
+	testCases := []buildFromTestCase{
+		{
+			name: "No CTEs delegates to buildFromString",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension},
+			},
+			expected: playerDimensionFrom,
+		},
+		{
+			name: "With qualified_games CTE",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension},
+			},
+			ctes: []cte{
+				{name: qualifiedGamesCteName},
+			},
+			expected: playerDimensionFrom + "INNER JOIN qualified_games ON game_player_stats.game_id = qualified_games.game_id ",
+		},
+		{
+			name: "With numbered_games CTE",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.TeamDimension},
+			},
+			ctes: []cte{
+				{name: numberedGamesCteName},
+			},
+			expected: teamDimensionFrom + "INNER JOIN numbered_games ON game_player_stats.game_id = numbered_games.game_id ",
+		},
+		{
+			name: "With multiple CTEs joins all CTEs",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension},
+			},
+			ctes: []cte{
+				{name: numberedGamesCteName},
+				{name: qualifiedGamesCteName},
+			},
+			expected: playerDimensionFrom + "INNER JOIN numbered_games ON game_player_stats.game_id = numbered_games.game_id INNER JOIN qualified_games ON game_player_stats.game_id = qualified_games.game_id ",
+		},
+		{
+			name: "Errors on invalid grain when no CTEs",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: 999},
+			},
+			expectedErr: "query builder: unhandled base dimension: 999",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			qb := queryBuilder{
+				queryPlan: testCase.queryPlan,
+				ctes:      testCase.ctes,
+			}
+			got, err := qb.buildFrom(testCase.queryPlan.Grain)
+
+			if testCase.expectedErr == "" && err != nil {
+				t.Errorf("Expected no error, but got: %v", err)
+			}
+
+			if testCase.expectedErr != "" {
+				if err == nil {
+					t.Errorf("Expected error: %v, Got: nil", testCase.expectedErr)
+				} else if err.Error() != testCase.expectedErr {
+					t.Errorf("Expected error: %v, Got: %v", testCase.expectedErr, err)
+				}
+				return
+			}
+
+			if got != testCase.expected {
+				t.Errorf("Expected %q, got %q", testCase.expected, got)
+			}
+		})
+	}
+}
+
+type buildQueryTestCase struct {
+	name         string
+	queryPlan    queryplanner.QueryPlan
+	ctes         []cte
+	filter       filter
+	selectString string
+	fromString   string
+	expected     string
+	expectedErr  string
+}
+
+func TestBuildQuery(t *testing.T) {
+	testCases := []buildQueryTestCase{
+		{
+			name: "Summary grain, player dimension, no CTEs or filter",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", GrainLevel: analyzer.GrainSummary},
+			},
+			selectString: "SELECT SUM(kills)",
+			fromString:   playerDimensionFrom,
+			expected:     "SELECT SUM(kills)\n" + playerDimensionFrom + "\nWHERE players.name = 'ben'\nGROUP BY players.name",
+		},
+		{
+			name: "Summary grain, team dimension, with CTE and HAVING",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.TeamDimension, BaseDimensionValue: "ic", GrainLevel: analyzer.GrainSummary},
+			},
+			ctes: []cte{
+				{name: qualifiedGamesCteName, sql: "qualified_games as (SELECT 1)"},
+			},
+			filter:       filter{havingString: "HAVING SUM(damage) > 500"},
+			selectString: "SELECT SUM(kills)",
+			fromString:   teamDimensionFrom + "INNER JOIN qualified_games ON game_player_stats.game_id = qualified_games.game_id ",
+			expected:     "WITH qualified_games as (SELECT 1)\nSELECT SUM(kills)\n" + teamDimensionFrom + "INNER JOIN qualified_games ON game_player_stats.game_id = qualified_games.game_id \nWHERE teams.name = 'Isaac, Cody'\nGROUP BY teams.name\nHAVING SUM(damage) > 500",
+		},
+		{
+			name: "Stat grain, BY player and game, WHERE with OR",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{
+					BaseDimension:      analyzer.PlayerDimension,
+					BaseDimensionValue: "ben",
+					GrainLevel:         analyzer.GrainStat,
+					Refinements:        []analyzer.Dimension{analyzer.PlayerDimension, analyzer.GameDimension},
+				},
+			},
+			ctes: []cte{
+				{name: numberedGamesCteName, sql: "numbered_games as (SELECT 1)"},
+			},
+			filter:       filter{whereString: "WHERE kills > 5 OR damage < 100"},
+			selectString: "SELECT kills",
+			fromString:   playerDimensionGameFrom + "INNER JOIN numbered_games ON game_player_stats.game_id = numbered_games.game_id ",
+			expected:     "WITH numbered_games as (SELECT 1)\nSELECT players.name as player, numbered_games.game_number, kills\n" + playerDimensionGameFrom + "INNER JOIN numbered_games ON game_player_stats.game_id = numbered_games.game_id \nWHERE players.name = 'ben' AND (kills > 5 OR damage < 100)\nORDER BY numbered_games.game_number",
+		},
+		{
+			name: "Game grain, BY game",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{
+					BaseDimension:      analyzer.TeamDimension,
+					BaseDimensionValue: "ic",
+					GrainLevel:         analyzer.GrainGame,
+					Refinements:        []analyzer.Dimension{analyzer.GameDimension},
+				},
+			},
+			ctes: []cte{
+				{name: numberedGamesCteName, sql: "numbered_games as (SELECT 1)"},
+			},
+			selectString: "SELECT SUM(kills)",
+			fromString:   teamDimensionGameFrom + "INNER JOIN numbered_games ON game_player_stats.game_id = numbered_games.game_id ",
+			expected:     "WITH numbered_games as (SELECT 1)\nSELECT numbered_games.game_number, SUM(kills)\n" + teamDimensionGameFrom + "INNER JOIN numbered_games ON game_player_stats.game_id = numbered_games.game_id \nWHERE teams.name = 'Isaac, Cody'\nGROUP BY teams.name, games.id, numbered_games.game_number\nORDER BY numbered_games.game_number",
+		},
+		{
+			name: "Player grain, BY team",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{
+					BaseDimension:      analyzer.PlayerDimension,
+					BaseDimensionValue: "ben",
+					GrainLevel:         analyzer.GrainSummary,
+					Refinements:        []analyzer.Dimension{analyzer.TeamDimension},
+				},
+			},
+			selectString: "SELECT SUM(assists)",
+			fromString:   playerDimensionTeamFrom,
+			expected:     "SELECT teams.name as team, SUM(assists)\n" + playerDimensionTeamFrom + "\nWHERE players.name = 'ben'\nGROUP BY players.name, teams.name",
+		},
+		{
+			name: "Multiple CTEs",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", GrainLevel: analyzer.GrainSummary},
+			},
+			ctes: []cte{
+				{name: numberedGamesCteName, sql: "numbered_games as (SELECT 1)"},
+				{name: qualifiedGamesCteName, sql: "qualified_games as (SELECT 2)"},
+			},
+			selectString: "SELECT SUM(kills)",
+			fromString:   playerDimensionFrom,
+			expected:     "WITH numbered_games as (SELECT 1),\nqualified_games as (SELECT 2)\nSELECT SUM(kills)\n" + playerDimensionFrom + "\nWHERE players.name = 'ben'\nGROUP BY players.name",
+		},
+		{
+			name: "Errors on unsupported base dimension",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: 999, GrainLevel: analyzer.GrainSummary},
+			},
+			selectString: "SELECT SUM(kills)",
+			fromString:   playerDimensionFrom,
+			expectedErr:  "query builder: Unsupported base dimension: 999",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			qb := queryBuilder{
+				queryPlan: testCase.queryPlan,
+				ctes:      testCase.ctes,
+			}
+			got, err := qb.buildQuery(testCase.filter, testCase.selectString, testCase.fromString)
+
+			if testCase.expectedErr == "" && err != nil {
+				t.Errorf("Expected no error, but got: %v", err)
+			}
+
+			if testCase.expectedErr != "" {
+				if err == nil {
+					t.Errorf("Expected error: %v, Got: nil", testCase.expectedErr)
+				} else if err.Error() != testCase.expectedErr {
+					t.Errorf("Expected error: %v, Got: %v", testCase.expectedErr, err)
+				}
+				return
+			}
+
+			if got != testCase.expected {
+				t.Errorf("Expected:\n%s\nGot:\n%s", testCase.expected, got)
+			}
+		})
+	}
+}
+
+type buildQueryPublicTestCase struct {
+	name        string
+	queryPlan   queryplanner.QueryPlan
+	expected    string
+	expectedErr string
+}
+
+func TestBuildQueryPublic(t *testing.T) {
+	testCases := []buildQueryPublicTestCase{
+		{
+			name: "No WHERE clause",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", GrainLevel: analyzer.GrainSummary},
+				Projections: []queryplanner.Projection{
+					{Type: queryplanner.ProjAggregate, Aggregate: queryplanner.Sum, Measure: "kills"},
+				},
+			},
+			expected: "SELECT SUM(kills)\n" + playerDimensionFrom + "\nWHERE players.name = 'ben'\nGROUP BY players.name",
+		},
+		{
+			name: "BY game with game-scoped filter creates both CTEs",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{
+					BaseDimension:      analyzer.PlayerDimension,
+					BaseDimensionValue: "trenton",
+					GrainLevel:         analyzer.GrainStat,
+					Refinements:        []analyzer.Dimension{analyzer.GameDimension},
+				},
+				Predicate: gameScopePredicate,
+				Projections: []queryplanner.Projection{
+					{Type: queryplanner.ProjMeasure, Measure: "kills"},
+				},
+			},
+			expected: "WITH " + gameNumberCteBase + " " + playerDimensionGameFrom + "\n" + playerWhere + "'trenton'\nGROUP BY games.id),\n" +
+				qualifiedGamesCteBase + " " + playerDimensionGameFrom + "\n" + playerWhere + "'trenton'\n" + qualifiedGamesCteGroupBy + "\nHAVING SUM(damage) < 900)\n" +
+				"SELECT numbered_games.game_number, kills\n" +
+				playerDimensionGameFrom + "INNER JOIN numbered_games ON game_player_stats.game_id = numbered_games.game_id INNER JOIN qualified_games ON game_player_stats.game_id = qualified_games.game_id \n" +
+				"WHERE players.name = 'trenton'\n" +
+				"ORDER BY numbered_games.game_number",
+		},
+		{
+			name: "Errors in createGameNumberCte",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: 999, Refinements: []analyzer.Dimension{analyzer.GameDimension}},
+			},
+			expectedErr: "query builder: unhandled base dimension: 999",
+		},
+		{
+			name: "Errors in buildFilter",
+			queryPlan: queryplanner.QueryPlan{
+				Grain:     analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", GrainLevel: analyzer.GrainSummary},
+				Predicate: queryplanner.Predicate{Type: 999, GrainLevel: analyzer.GrainSummary, LeftExpr: &queryplanner.Expression{Type: queryplanner.ExprLiteral, LiteralValue: "1"}},
+			},
+			expectedErr: "query builder: unhandled predicate type: 999",
+		},
+		{
+			name: "Errors in buildSelectString",
+			queryPlan: queryplanner.QueryPlan{
+				Grain:       analyzer.Grain{BaseDimension: analyzer.PlayerDimension, BaseDimensionValue: "ben", GrainLevel: analyzer.GrainSummary},
+				Projections: []queryplanner.Projection{},
+			},
+			expectedErr: "query builder: no projections provided",
+		},
+		{
+			name: "Errors in buildFrom",
+			queryPlan: queryplanner.QueryPlan{
+				Grain: analyzer.Grain{BaseDimension: 999, GrainLevel: analyzer.GrainSummary},
+				Projections: []queryplanner.Projection{
+					{Type: queryplanner.ProjAggregate, Aggregate: queryplanner.Sum, Measure: "kills"},
+				},
+			},
+			expectedErr: "query builder: unhandled base dimension: 999",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			got, err := BuildQuery(testCase.queryPlan)
+
+			if testCase.expectedErr == "" && err != nil {
+				t.Errorf("Expected no error, but got: %v", err)
+			}
+
+			if testCase.expectedErr != "" {
+				if err == nil {
+					t.Errorf("Expected error: %v, Got: nil", testCase.expectedErr)
+				} else if err.Error() != testCase.expectedErr {
+					t.Errorf("Expected error: %v, Got: %v", testCase.expectedErr, err)
+				}
+				return
+			}
+
+			if got != testCase.expected {
+				t.Errorf("Expected:\n%s\nGot:\n%s", testCase.expected, got)
 			}
 		})
 	}

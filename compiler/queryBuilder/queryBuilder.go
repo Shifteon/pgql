@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"pubql/compiler/analyzer"
 	queryplanner "pubql/compiler/queryPlanner"
+	"slices"
 	"strings"
 )
 
@@ -29,6 +30,7 @@ type cte struct {
 type filter struct {
 	whereString  string
 	havingString string
+	isEmpty      bool
 }
 
 type queryBuilder struct {
@@ -54,13 +56,19 @@ func BuildQuery(q queryplanner.QueryPlan) (string, error) {
 		isAtGameGrain: q.Grain.GrainLevel == analyzer.GrainGame,
 	}
 	// this cte must always come first if it is included
-	if qb.isAtGameGrain {
-		qb.createGameNumberCte()
+	if slices.Contains(q.Grain.Refinements, analyzer.GameDimension) {
+		if err := qb.createGameNumberCte(); err != nil {
+			return "", err
+		}
 	}
 
-	filter, err := qb.buildFilter()
-	if err != nil {
-		return "", err
+	var filter filter
+	if q.Predicate.GrainLevel != 0 {
+		var err error
+		filter, err = qb.buildFilter()
+		if err != nil {
+			return "", err
+		}
 	}
 
 	selectString, err := buildSelectString(q.Projections)
@@ -68,14 +76,20 @@ func BuildQuery(q queryplanner.QueryPlan) (string, error) {
 		return "", err
 	}
 
-	from, err := qb.buildFrom()
+	from, err := qb.buildFrom(qb.queryPlan.Grain)
+	if err != nil {
+		return "", err
+	}
 
-	queryString := qb.buildQuery(filter, selectString, from)
+	queryString, queryErr := qb.buildQuery(filter, selectString, from)
+	if queryErr != nil {
+		return "", queryErr
+	}
 
 	return queryString, nil
 }
 
-func (q *queryBuilder) buildQuery(filter filter, selectString string, fromString string) string {
+func (q *queryBuilder) buildQuery(filter filter, selectString string, fromString string) (string, error) {
 	var sb strings.Builder
 	if len(q.ctes) > 0 {
 		sb.WriteString("WITH ")
@@ -87,33 +101,98 @@ func (q *queryBuilder) buildQuery(filter filter, selectString string, fromString
 			sb.WriteRune('\n')
 		}
 	}
-	sb.WriteString(selectString)
+	// TODO: Consider moving BY dimension projections into queryPlanner as a ProjDimension type
+	if dimCols := buildDimensionSelectColumns(q.queryPlan.Grain.Refinements); dimCols != "" {
+		sb.WriteString("SELECT ")
+		sb.WriteString(dimCols)
+		sb.WriteString(", ")
+		sb.WriteString(strings.TrimPrefix(selectString, "SELECT "))
+	} else {
+		sb.WriteString(selectString)
+	}
 	sb.WriteRune('\n')
 
 	sb.WriteString(fromString)
 	sb.WriteRune('\n')
 
-	// TODO: This may belong in its own function
-	// handle filtering the entitiy in the FOR clause
-	if filter.whereString == "" {
-		sb.WriteString("WHERE ")
-	} else {
-		sb.WriteString(filter.whereString)
-		sb.WriteString(" AND ")
-	}
+	sb.WriteString("WHERE ")
 	switch q.queryPlan.Grain.BaseDimension {
 	case analyzer.PlayerDimension:
-		sb.WriteString("")
+		sb.WriteString("players.name = '")
+		sb.WriteString(q.queryPlan.Grain.BaseDimensionValue)
+		sb.WriteString("'")
+	case analyzer.TeamDimension:
+		sb.WriteString("teams.name = '")
+		sb.WriteString(teamIdToFullTeam[q.queryPlan.Grain.BaseDimensionValue])
+		sb.WriteString("'")
+	default:
+		return "", fmt.Errorf("query builder: Unsupported base dimension: %v", q.queryPlan.Grain.BaseDimension)
 	}
-	sb.WriteString(q.queryPlan.Grain.BaseDimensionValue)
+	if filter.whereString != "" {
+		sb.WriteString(" AND (")
+		sb.WriteString(strings.TrimPrefix(filter.whereString, "WHERE "))
+		sb.WriteRune(')')
+	}
 
-	// TODO: Do we need group by or order by or limit?
+	// if it is not grain stat it is at an aggregate grain and we need a group by
+	if q.queryPlan.Grain.GrainLevel != analyzer.GrainStat {
+		sb.WriteString("\nGROUP BY ")
+		switch q.queryPlan.Grain.BaseDimension {
+		case analyzer.PlayerDimension:
+			sb.WriteString("players.name")
+		case analyzer.TeamDimension:
+			sb.WriteString("teams.name")
+		default:
+			return "", fmt.Errorf("query builder: Unsupported base dimension: %v", q.queryPlan.Grain.BaseDimension)
+		}
+		for _, refinement := range q.queryPlan.Grain.Refinements {
+			switch refinement {
+			case analyzer.GameDimension:
+				sb.WriteString(", games.id, numbered_games.game_number")
+			case analyzer.PlayerDimension:
+				sb.WriteString(", players.name")
+			case analyzer.TeamDimension:
+				sb.WriteString(", teams.name")
+			}
+		}
+	}
 
-	return sb.String()
+	if filter.havingString != "" {
+		sb.WriteRune('\n')
+		sb.WriteString(filter.havingString)
+	}
+
+	if slices.Contains(q.queryPlan.Grain.Refinements, analyzer.GameDimension) {
+		sb.WriteString("\nORDER BY numbered_games.game_number")
+	}
+
+	// TODO: Do we need or order by or limit?
+
+	return sb.String(), nil
+}
+
+func buildDimensionSelectColumns(refinements []analyzer.Dimension) string {
+	var cols []string
+	for _, r := range refinements {
+		switch r {
+		case analyzer.PlayerDimension:
+			cols = append(cols, "players.name as player")
+		case analyzer.TeamDimension:
+			cols = append(cols, "teams.name as team")
+		case analyzer.GameDimension:
+			cols = append(cols, "numbered_games.game_number")
+		}
+	}
+	return strings.Join(cols, ", ")
 }
 
 func (q *queryBuilder) buildFilter() (filter, error) {
 	f := filter{}
+	// if both are nil then there is nothing in the predicate
+	if q.queryPlan.Predicate.LeftExpr == nil && q.queryPlan.Predicate.LeftPred == nil {
+		f.isEmpty = true
+		return f, nil
+	}
 
 	// Game-grain queries aggregate per game, so all filters go in HAVING
 	if q.isAtGameGrain {
@@ -186,11 +265,32 @@ func buildClauseFilter(prefix string, pred queryplanner.Predicate) (string, erro
 func (q *queryBuilder) createGameNumberCte() error {
 	cte := cte{name: numberedGamesCteName}
 
-	sql, err := buildGameNumberCteSql(q.queryPlan.Grain, q.queryPlan.IncludedMeasures)
-	if err != nil {
-		return err
+	g := q.queryPlan.Grain
+	// all ctes operate at the game grain
+	if !slices.Contains(g.Refinements, analyzer.GameDimension) {
+		g.Refinements = append(g.Refinements, analyzer.GameDimension)
 	}
-	cte.sql = sql
+
+	fromString, fromStringErr := buildFromString(g)
+	if fromStringErr != nil {
+		return fromStringErr
+	}
+
+	var sb strings.Builder
+
+	sb.WriteString(numberedGamesCteName)
+	sb.WriteString(" as (SELECT games.id as game_id, games.played_at, games.team_id, DENSE_RANK() OVER(ORDER BY games.played_at NULLS FIRST, games.team_sort_order, games.id) as game_number")
+
+	body, bodyErr := buildCteBody(g, nil, fromString, true)
+	if bodyErr != nil {
+		return bodyErr
+	}
+	sb.WriteString(body)
+	sb.WriteString("\nGROUP BY games.id")
+
+	sb.WriteRune(')')
+
+	cte.sql = sb.String()
 
 	q.ctes = append(q.ctes, cte)
 
@@ -200,24 +300,66 @@ func (q *queryBuilder) createGameNumberCte() error {
 func (q *queryBuilder) createQualifiedGamesCte(predicate queryplanner.Predicate) error {
 	cte := cte{name: qualifiedGamesCteName}
 
-	sql, err := buildQualififedGamesCteSql(predicate, q.queryPlan.Grain, q.queryPlan.IncludedMeasures)
+	g := q.queryPlan.Grain
+	// all ctes operate at the game grain
+	if !slices.Contains(g.Refinements, analyzer.GameDimension) {
+		g.Refinements = append(g.Refinements, analyzer.GameDimension)
+	}
+
+	fromString, fromStringErr := buildFromString(g)
+	if fromStringErr != nil {
+		return fromStringErr
+	}
+
+	var sb strings.Builder
+	sb.WriteString(qualifiedGamesCteName)
+	sb.WriteString(" as (SELECT games.id as game_id")
+
+	body, bodyErr := buildCteBody(g, nil, fromString, true)
+	if bodyErr != nil {
+		return bodyErr
+	}
+	sb.WriteString(body)
+
+	sb.WriteString("\nGROUP BY games.id")
+
+	sb.WriteString("\nHAVING ")
+	predString, err := buildPredicateString(predicate)
 	if err != nil {
 		return err
 	}
-	cte.sql = sql
+	sb.WriteString(predString)
+
+	sb.WriteRune(')')
+
+	cte.sql = sb.String()
 
 	q.ctes = append(q.ctes, cte)
 
 	return nil
 }
 
-func (q *queryBuilder) buildFrom() (string, error) {
-	if len(q.ctes) > 0 {
-		cteName := q.ctes[len(q.ctes)-1].name
-		return "FROM " + cteName, nil
+func (q *queryBuilder) buildFrom(grain analyzer.Grain) (string, error) {
+	fromString, err := buildFromString(grain)
+	if err != nil {
+		return "", err
 	}
 
-	return buildFromString(q.queryPlan.Grain)
+	if len(q.ctes) == 0 {
+		return fromString, nil
+	}
+
+	var sb strings.Builder
+	sb.WriteString(fromString)
+	for _, cte := range q.ctes {
+		sb.WriteString("INNER JOIN ")
+		sb.WriteString(cte.name)
+		sb.WriteString(" ON game_player_stats.game_id = ")
+		sb.WriteString(cte.name)
+		sb.WriteString(".game_id ")
+	}
+
+	return sb.String(), nil
 }
 
 func splitPredicate(p queryplanner.Predicate) (*queryplanner.Predicate, *queryplanner.Predicate, error) {
