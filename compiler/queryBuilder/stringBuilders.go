@@ -109,7 +109,7 @@ func buildSelectString(projections []queryplanner.Projection) (string, error) {
 	return sb.String(), nil
 }
 
-func buildFromString(grain analyzer.Grain) (string, error) {
+func buildFromString(grain analyzer.Grain, includePlayer bool) (string, error) {
 	var sb strings.Builder
 
 	playersJoin := "INNER JOIN players ON game_player_stats.player_id = players.id "
@@ -133,6 +133,11 @@ func buildFromString(grain analyzer.Grain) (string, error) {
 		usesGamesJoin = true
 	default:
 		return "", fmt.Errorf("query builder: unhandled base dimension: %v", grain.BaseDimension)
+	}
+
+	if includePlayer && !usesPlayersJoin {
+		sb.WriteString(playersJoin)
+		usesPlayersJoin = true
 	}
 
 	for _, r := range grain.Refinements {
@@ -320,7 +325,7 @@ func buildScopeString(s queryplanner.Scope) (string, error) {
 
 	switch s.Aggregate {
 	case queryplanner.Average:
-		sb.WriteString("AVG(")
+		sb.WriteString("ROUND(AVG(")
 	case queryplanner.Max:
 		sb.WriteString("MAX(")
 	case queryplanner.Min:
@@ -356,6 +361,10 @@ func buildScopeString(s queryplanner.Scope) (string, error) {
 	}
 
 	sb.WriteRune(')')
+	// we round with average
+	if s.Aggregate == queryplanner.Average {
+		sb.WriteString(", 2)")
+	}
 
 	return sb.String(), nil
 }
@@ -369,7 +378,7 @@ func buildAggregateString(a queryplanner.Aggregate, inner string) (string, error
 
 	switch a {
 	case queryplanner.Average:
-		sb.WriteString("AVG(")
+		sb.WriteString("ROUND(AVG(")
 	case queryplanner.Sum:
 		sb.WriteString("SUM(")
 	case queryplanner.Max:
@@ -381,6 +390,10 @@ func buildAggregateString(a queryplanner.Aggregate, inner string) (string, error
 	}
 	sb.WriteString(inner)
 	sb.WriteRune(')')
+	// average rounds the result
+	if a == queryplanner.Average {
+		sb.WriteString(", 2)")
+	}
 
 	return sb.String(), nil
 }

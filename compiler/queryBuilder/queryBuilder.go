@@ -271,7 +271,7 @@ func (q *queryBuilder) createGameNumberCte() error {
 		g.Refinements = append(g.Refinements, analyzer.GameDimension)
 	}
 
-	fromString, fromStringErr := buildFromString(g)
+	fromString, fromStringErr := buildFromString(g, q.queryPlan.HasPlayerScope)
 	if fromStringErr != nil {
 		return fromStringErr
 	}
@@ -306,7 +306,7 @@ func (q *queryBuilder) createQualifiedGamesCte(predicate queryplanner.Predicate)
 		g.Refinements = append(g.Refinements, analyzer.GameDimension)
 	}
 
-	fromString, fromStringErr := buildFromString(g)
+	fromString, fromStringErr := buildFromString(g, q.queryPlan.HasPlayerScope)
 	if fromStringErr != nil {
 		return fromStringErr
 	}
@@ -340,7 +340,7 @@ func (q *queryBuilder) createQualifiedGamesCte(predicate queryplanner.Predicate)
 }
 
 func (q *queryBuilder) buildFrom(grain analyzer.Grain) (string, error) {
-	fromString, err := buildFromString(grain)
+	fromString, err := buildFromString(grain, q.queryPlan.HasPlayerScope)
 	if err != nil {
 		return "", err
 	}

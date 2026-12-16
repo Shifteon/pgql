@@ -156,6 +156,7 @@ type QueryPlan struct {
 	IsSequential     bool
 	Projections      []Projection
 	IncludedMeasures []string
+	HasPlayerScope   bool
 }
 
 type QueryPlanner struct {
@@ -382,11 +383,13 @@ func (q *QueryPlanner) VisitScope(ctx *parser.ScopeContext) any {
 	if ctx.GAMEIDENTIFIER() != nil {
 		if ctx.IDENTIFIER() != nil {
 			scope.EntityType = GamePlayerEntity
+			q.QueryPlan.HasPlayerScope = true
 		} else {
 			scope.EntityType = GameEntity
 		}
 	} else {
 		scope.EntityType = PlayerEntity
+		q.QueryPlan.HasPlayerScope = true
 	}
 	if ctx.Measure() != nil {
 		scope.Measure = strings.ToLower(ctx.Measure().GetText())

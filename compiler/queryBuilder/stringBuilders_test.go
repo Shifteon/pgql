@@ -39,7 +39,7 @@ func TestBuildExpressionString(t *testing.T) {
 		{
 			name:     "Aggregate",
 			expr:     queryplanner.Expression{Type: queryplanner.ExprAggregate, Aggregate: queryplanner.Average, Measure: "kills"},
-			expected: "AVG(kills)",
+			expected: "ROUND(AVG(kills), 2)",
 		},
 		{
 			name:     "Within parens",
@@ -392,7 +392,7 @@ func TestBuildScope(t *testing.T) {
 		{
 			name:     "Player average",
 			scope:    queryplanner.Scope{EntityType: queryplanner.PlayerEntity, EntityValue: "cody", Measure: "rescues", Aggregate: queryplanner.Average},
-			expected: "AVG(CASE WHEN players.name = 'cody' THEN rescues ELSE null END)",
+			expected: "ROUND(AVG(CASE WHEN players.name = 'cody' THEN rescues ELSE null END), 2)",
 		},
 		{
 			name:     "Player max",
@@ -412,7 +412,7 @@ func TestBuildScope(t *testing.T) {
 		{
 			name:     "Game average",
 			scope:    queryplanner.Scope{EntityType: queryplanner.GameEntity, EntityValue: "g", Measure: "damage", Aggregate: queryplanner.Average},
-			expected: "AVG(damage)",
+			expected: "ROUND(AVG(damage), 2)",
 		},
 		{
 			name:        "Errors on unhandled aggregate",
@@ -447,10 +447,11 @@ func TestBuildScope(t *testing.T) {
 }
 
 type buildFromStringTestCase struct {
-	name        string
-	grain       analyzer.Grain
-	expected    string
-	expectedErr string
+	name           string
+	grain          analyzer.Grain
+	hasPlayerScope bool
+	expected       string
+	expectedErr    string
 }
 
 func TestBuildFromString(t *testing.T) {
@@ -496,6 +497,12 @@ func TestBuildFromString(t *testing.T) {
 			expected: teamDimensionGameFrom,
 		},
 		{
+			name:           "Has player scope is true",
+			grain:          analyzer.Grain{BaseDimension: analyzer.TeamDimension},
+			hasPlayerScope: true,
+			expected:       teamDimensionPlayerFrom,
+		},
+		{
 			name:        "Errors on invalid base dimension",
 			grain:       analyzer.Grain{BaseDimension: analyzer.GameDimension},
 			expectedErr: "query builder: unhandled base dimension: 3",
@@ -509,7 +516,7 @@ func TestBuildFromString(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			fromString, err := buildFromString(testCase.grain)
+			fromString, err := buildFromString(testCase.grain, testCase.hasPlayerScope)
 			if testCase.expectedErr == "" && err != nil {
 				t.Errorf("Test failed! Expected no error, Got: %v", err)
 			}
@@ -661,7 +668,7 @@ func TestBuildSelectString(t *testing.T) {
 			projections: []queryplanner.Projection{
 				{Type: queryplanner.ProjAggregate, Aggregate: queryplanner.Average, Measure: "damage"},
 			},
-			expected: "SELECT AVG(damage)",
+			expected: "SELECT ROUND(AVG(damage), 2)",
 		},
 		{
 			name: "Single aggregate (Sum)",
@@ -803,7 +810,7 @@ func TestBuildSelectString(t *testing.T) {
 					},
 				},
 			},
-			expected: "SELECT kills, AVG(damage), kills + 1 as k1, kills > 0 as hasKills, SUM(CASE WHEN players.name = 'ben' THEN assists ELSE 0 END)",
+			expected: "SELECT kills, ROUND(AVG(damage), 2), kills + 1 as k1, kills > 0 as hasKills, SUM(CASE WHEN players.name = 'ben' THEN assists ELSE 0 END)",
 		},
 		{
 			name:        "Errors on empty projections",
@@ -904,7 +911,7 @@ func TestBuildAggregateString(t *testing.T) {
 			name:      "Average",
 			aggregate: queryplanner.Average,
 			inner:     "kills",
-			expected:  "AVG(kills)",
+			expected:  "ROUND(AVG(kills), 2)",
 		},
 		{
 			name:      "Sum",

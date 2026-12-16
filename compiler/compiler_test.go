@@ -2,6 +2,8 @@ package compiler
 
 import (
 	"testing"
+
+	"github.com/antlr4-go/antlr/v4"
 )
 
 type compileTestCase struct {
@@ -24,7 +26,7 @@ func TestCompile(t *testing.T) {
 		{
 			name:  "Team summary with BY player and HAVING filter",
 			input: "show average damage, kills for team ic by player where kills > 5",
-			expected: "SELECT players.name as player, AVG(damage), SUM(kills)\n" +
+			expected: "SELECT players.name as player, ROUND(AVG(damage), 2), SUM(kills)\n" +
 				"FROM game_player_stats INNER JOIN games ON game_player_stats.game_id = games.id INNER JOIN teams ON games.team_id = teams.id INNER JOIN players ON game_player_stats.player_id = players.id \n" +
 				"WHERE teams.name = 'Isaac, Cody'\n" +
 				"GROUP BY teams.name, players.name\n" +
@@ -89,8 +91,8 @@ func TestCompile(t *testing.T) {
 		{
 			name:  "Player scope in SHOW",
 			input: "show ben:kills, cody:average damage for team icb",
-			expected: "SELECT SUM(CASE WHEN players.name = 'ben' THEN kills ELSE 0 END), AVG(CASE WHEN players.name = 'cody' THEN damage ELSE null END)\n" +
-				"FROM game_player_stats INNER JOIN games ON game_player_stats.game_id = games.id INNER JOIN teams ON games.team_id = teams.id \n" +
+			expected: "SELECT SUM(CASE WHEN players.name = 'ben' THEN kills ELSE 0 END), ROUND(AVG(CASE WHEN players.name = 'cody' THEN damage ELSE null END), 2)\n" +
+				"FROM game_player_stats INNER JOIN games ON game_player_stats.game_id = games.id INNER JOIN teams ON games.team_id = teams.id INNER JOIN players ON game_player_stats.player_id = players.id \n" +
 				"WHERE teams.name = 'Isaac, Cody, Ben'\n" +
 				"GROUP BY teams.name",
 		},
@@ -98,7 +100,7 @@ func TestCompile(t *testing.T) {
 			name:  "Player scope in WHERE",
 			input: "show kills for team icb where ben:kills > 10",
 			expected: "SELECT SUM(kills)\n" +
-				"FROM game_player_stats INNER JOIN games ON game_player_stats.game_id = games.id INNER JOIN teams ON games.team_id = teams.id \n" +
+				"FROM game_player_stats INNER JOIN games ON game_player_stats.game_id = games.id INNER JOIN teams ON games.team_id = teams.id INNER JOIN players ON game_player_stats.player_id = players.id \n" +
 				"WHERE teams.name = 'Isaac, Cody, Ben'\n" +
 				"GROUP BY teams.name\n" +
 				"HAVING SUM(CASE WHEN players.name = 'ben' THEN kills ELSE 0 END) > 10",
@@ -112,7 +114,8 @@ func TestCompile(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			got, err := Compile(testCase.input)
+			input := antlr.NewInputStream(testCase.input)
+			got, err := Compile(input)
 
 			if testCase.expectedErr == "" && err != nil {
 				t.Fatalf("Expected no error, but got: %v", err)

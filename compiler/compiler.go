@@ -9,9 +9,7 @@ import (
 	"github.com/antlr4-go/antlr/v4"
 )
 
-func Compile(input string) (string, error) {
-	inputStream := antlr.NewInputStream(input)
-
+func Compile(inputStream antlr.CharStream) (string, error) {
 	lexer := parser.NewpgqlLexer(inputStream)
 	stream := antlr.NewCommonTokenStream(lexer, antlr.TokenDefaultChannel)
 
