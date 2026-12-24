@@ -246,9 +246,6 @@ func (a *Analyzer) VisitByClause(ctx *parser.ByClauseContext) any {
 }
 
 func (a *Analyzer) VisitShowClause(ctx *parser.ShowClauseContext) any {
-	if ctx.SequentialFunction() != nil {
-		a.IsSequential = true
-	}
 	result := a.Visit(ctx.ShowBody()).(result)
 	if result.err != nil {
 		return result

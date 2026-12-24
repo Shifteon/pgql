@@ -57,90 +57,89 @@ func pgqlParserInit() {
 	}
 	staticData.PredictionContextCache = antlr.NewPredictionContextCache()
 	staticData.serializedATN = []int32{
-		4, 1, 48, 189, 2, 0, 7, 0, 2, 1, 7, 1, 2, 2, 7, 2, 2, 3, 7, 3, 2, 4, 7,
+		4, 1, 48, 188, 2, 0, 7, 0, 2, 1, 7, 1, 2, 2, 7, 2, 2, 3, 7, 3, 2, 4, 7,
 		4, 2, 5, 7, 5, 2, 6, 7, 6, 2, 7, 7, 7, 2, 8, 7, 8, 2, 9, 7, 9, 2, 10, 7,
 		10, 2, 11, 7, 11, 2, 12, 7, 12, 2, 13, 7, 13, 2, 14, 7, 14, 2, 15, 7, 15,
 		2, 16, 7, 16, 1, 0, 1, 0, 1, 0, 3, 0, 38, 8, 0, 1, 0, 3, 0, 41, 8, 0, 1,
-		0, 3, 0, 44, 8, 0, 1, 0, 1, 0, 1, 1, 1, 1, 3, 1, 50, 8, 1, 1, 1, 1, 1,
-		1, 2, 1, 2, 1, 2, 5, 2, 57, 8, 2, 10, 2, 12, 2, 60, 9, 2, 1, 3, 1, 3, 1,
-		3, 1, 3, 1, 3, 1, 3, 1, 3, 3, 3, 69, 8, 3, 1, 3, 1, 3, 1, 3, 3, 3, 74,
-		8, 3, 1, 4, 1, 4, 1, 4, 1, 4, 1, 5, 1, 5, 1, 5, 3, 5, 83, 8, 5, 1, 5, 1,
-		5, 1, 5, 3, 5, 88, 8, 5, 3, 5, 90, 8, 5, 1, 6, 1, 6, 1, 6, 1, 7, 1, 7,
-		1, 7, 1, 8, 1, 8, 3, 8, 100, 8, 8, 1, 8, 1, 8, 5, 8, 104, 8, 8, 10, 8,
-		12, 8, 107, 9, 8, 1, 9, 1, 9, 1, 10, 1, 10, 1, 11, 1, 11, 1, 11, 1, 12,
-		1, 12, 1, 13, 1, 13, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14, 1,
-		14, 1, 14, 1, 14, 1, 14, 3, 14, 131, 8, 14, 1, 14, 1, 14, 1, 14, 1, 14,
-		1, 14, 1, 14, 5, 14, 139, 8, 14, 10, 14, 12, 14, 142, 9, 14, 1, 15, 1,
-		15, 1, 15, 1, 15, 3, 15, 148, 8, 15, 1, 15, 1, 15, 3, 15, 152, 8, 15, 1,
-		15, 1, 15, 1, 15, 1, 15, 3, 15, 158, 8, 15, 3, 15, 160, 8, 15, 1, 16, 1,
-		16, 1, 16, 4, 16, 165, 8, 16, 11, 16, 12, 16, 166, 1, 16, 1, 16, 1, 16,
-		1, 16, 1, 16, 1, 16, 1, 16, 3, 16, 176, 8, 16, 1, 16, 1, 16, 1, 16, 1,
-		16, 1, 16, 1, 16, 5, 16, 184, 8, 16, 10, 16, 12, 16, 187, 9, 16, 1, 16,
-		0, 2, 28, 32, 17, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28,
-		30, 32, 0, 7, 1, 0, 21, 22, 2, 0, 7, 10, 16, 16, 2, 0, 11, 16, 18, 20,
-		1, 0, 24, 27, 1, 0, 29, 34, 1, 0, 37, 38, 1, 0, 35, 36, 202, 0, 34, 1,
-		0, 0, 0, 2, 47, 1, 0, 0, 0, 4, 53, 1, 0, 0, 0, 6, 73, 1, 0, 0, 0, 8, 75,
-		1, 0, 0, 0, 10, 79, 1, 0, 0, 0, 12, 91, 1, 0, 0, 0, 14, 94, 1, 0, 0, 0,
-		16, 97, 1, 0, 0, 0, 18, 108, 1, 0, 0, 0, 20, 110, 1, 0, 0, 0, 22, 112,
-		1, 0, 0, 0, 24, 115, 1, 0, 0, 0, 26, 117, 1, 0, 0, 0, 28, 130, 1, 0, 0,
-		0, 30, 159, 1, 0, 0, 0, 32, 175, 1, 0, 0, 0, 34, 35, 3, 2, 1, 0, 35, 37,
-		3, 8, 4, 0, 36, 38, 3, 10, 5, 0, 37, 36, 1, 0, 0, 0, 37, 38, 1, 0, 0, 0,
-		38, 40, 1, 0, 0, 0, 39, 41, 3, 12, 6, 0, 40, 39, 1, 0, 0, 0, 40, 41, 1,
-		0, 0, 0, 41, 43, 1, 0, 0, 0, 42, 44, 3, 14, 7, 0, 43, 42, 1, 0, 0, 0, 43,
-		44, 1, 0, 0, 0, 44, 45, 1, 0, 0, 0, 45, 46, 5, 0, 0, 1, 46, 1, 1, 0, 0,
-		0, 47, 49, 5, 1, 0, 0, 48, 50, 3, 24, 12, 0, 49, 48, 1, 0, 0, 0, 49, 50,
-		1, 0, 0, 0, 50, 51, 1, 0, 0, 0, 51, 52, 3, 4, 2, 0, 52, 3, 1, 0, 0, 0,
-		53, 58, 3, 6, 3, 0, 54, 55, 5, 44, 0, 0, 55, 57, 3, 6, 3, 0, 56, 54, 1,
-		0, 0, 0, 57, 60, 1, 0, 0, 0, 58, 56, 1, 0, 0, 0, 58, 59, 1, 0, 0, 0, 59,
-		5, 1, 0, 0, 0, 60, 58, 1, 0, 0, 0, 61, 74, 3, 20, 10, 0, 62, 74, 3, 22,
-		11, 0, 63, 74, 5, 47, 0, 0, 64, 74, 3, 30, 15, 0, 65, 68, 5, 42, 0, 0,
-		66, 69, 3, 32, 16, 0, 67, 69, 3, 28, 14, 0, 68, 66, 1, 0, 0, 0, 68, 67,
-		1, 0, 0, 0, 69, 70, 1, 0, 0, 0, 70, 71, 5, 43, 0, 0, 71, 72, 5, 47, 0,
-		0, 72, 74, 1, 0, 0, 0, 73, 61, 1, 0, 0, 0, 73, 62, 1, 0, 0, 0, 73, 63,
-		1, 0, 0, 0, 73, 64, 1, 0, 0, 0, 73, 65, 1, 0, 0, 0, 74, 7, 1, 0, 0, 0,
-		75, 76, 5, 2, 0, 0, 76, 77, 3, 18, 9, 0, 77, 78, 5, 47, 0, 0, 78, 9, 1,
-		0, 0, 0, 79, 82, 5, 3, 0, 0, 80, 83, 3, 18, 9, 0, 81, 83, 5, 17, 0, 0,
-		82, 80, 1, 0, 0, 0, 82, 81, 1, 0, 0, 0, 83, 89, 1, 0, 0, 0, 84, 87, 5,
-		44, 0, 0, 85, 88, 3, 18, 9, 0, 86, 88, 5, 17, 0, 0, 87, 85, 1, 0, 0, 0,
-		87, 86, 1, 0, 0, 0, 88, 90, 1, 0, 0, 0, 89, 84, 1, 0, 0, 0, 89, 90, 1,
-		0, 0, 0, 90, 11, 1, 0, 0, 0, 91, 92, 5, 4, 0, 0, 92, 93, 3, 28, 14, 0,
-		93, 13, 1, 0, 0, 0, 94, 95, 5, 5, 0, 0, 95, 96, 3, 16, 8, 0, 96, 15, 1,
-		0, 0, 0, 97, 99, 3, 32, 16, 0, 98, 100, 7, 0, 0, 0, 99, 98, 1, 0, 0, 0,
-		99, 100, 1, 0, 0, 0, 100, 105, 1, 0, 0, 0, 101, 102, 5, 44, 0, 0, 102,
-		104, 3, 16, 8, 0, 103, 101, 1, 0, 0, 0, 104, 107, 1, 0, 0, 0, 105, 103,
-		1, 0, 0, 0, 105, 106, 1, 0, 0, 0, 106, 17, 1, 0, 0, 0, 107, 105, 1, 0,
-		0, 0, 108, 109, 7, 1, 0, 0, 109, 19, 1, 0, 0, 0, 110, 111, 7, 2, 0, 0,
-		111, 21, 1, 0, 0, 0, 112, 113, 7, 3, 0, 0, 113, 114, 3, 20, 10, 0, 114,
-		23, 1, 0, 0, 0, 115, 116, 5, 23, 0, 0, 116, 25, 1, 0, 0, 0, 117, 118, 7,
-		4, 0, 0, 118, 27, 1, 0, 0, 0, 119, 120, 6, 14, -1, 0, 120, 121, 5, 42,
-		0, 0, 121, 122, 3, 28, 14, 0, 122, 123, 5, 43, 0, 0, 123, 131, 1, 0, 0,
-		0, 124, 125, 5, 41, 0, 0, 125, 131, 3, 28, 14, 4, 126, 127, 3, 32, 16,
-		0, 127, 128, 3, 26, 13, 0, 128, 129, 3, 32, 16, 0, 129, 131, 1, 0, 0, 0,
-		130, 119, 1, 0, 0, 0, 130, 124, 1, 0, 0, 0, 130, 126, 1, 0, 0, 0, 131,
-		140, 1, 0, 0, 0, 132, 133, 10, 3, 0, 0, 133, 134, 5, 39, 0, 0, 134, 139,
-		3, 28, 14, 4, 135, 136, 10, 2, 0, 0, 136, 137, 5, 40, 0, 0, 137, 139, 3,
-		28, 14, 3, 138, 132, 1, 0, 0, 0, 138, 135, 1, 0, 0, 0, 139, 142, 1, 0,
-		0, 0, 140, 138, 1, 0, 0, 0, 140, 141, 1, 0, 0, 0, 141, 29, 1, 0, 0, 0,
-		142, 140, 1, 0, 0, 0, 143, 144, 5, 28, 0, 0, 144, 147, 5, 6, 0, 0, 145,
-		146, 5, 47, 0, 0, 146, 148, 5, 6, 0, 0, 147, 145, 1, 0, 0, 0, 147, 148,
-		1, 0, 0, 0, 148, 151, 1, 0, 0, 0, 149, 152, 3, 20, 10, 0, 150, 152, 3,
-		22, 11, 0, 151, 149, 1, 0, 0, 0, 151, 150, 1, 0, 0, 0, 152, 160, 1, 0,
-		0, 0, 153, 154, 5, 47, 0, 0, 154, 157, 5, 6, 0, 0, 155, 158, 3, 20, 10,
-		0, 156, 158, 3, 22, 11, 0, 157, 155, 1, 0, 0, 0, 157, 156, 1, 0, 0, 0,
-		158, 160, 1, 0, 0, 0, 159, 143, 1, 0, 0, 0, 159, 153, 1, 0, 0, 0, 160,
-		31, 1, 0, 0, 0, 161, 162, 6, 16, -1, 0, 162, 164, 5, 42, 0, 0, 163, 165,
-		3, 32, 16, 0, 164, 163, 1, 0, 0, 0, 165, 166, 1, 0, 0, 0, 166, 164, 1,
-		0, 0, 0, 166, 167, 1, 0, 0, 0, 167, 168, 1, 0, 0, 0, 168, 169, 5, 43, 0,
-		0, 169, 176, 1, 0, 0, 0, 170, 176, 3, 22, 11, 0, 171, 176, 3, 30, 15, 0,
-		172, 176, 5, 47, 0, 0, 173, 176, 3, 20, 10, 0, 174, 176, 5, 46, 0, 0, 175,
-		161, 1, 0, 0, 0, 175, 170, 1, 0, 0, 0, 175, 171, 1, 0, 0, 0, 175, 172,
-		1, 0, 0, 0, 175, 173, 1, 0, 0, 0, 175, 174, 1, 0, 0, 0, 176, 185, 1, 0,
-		0, 0, 177, 178, 10, 7, 0, 0, 178, 179, 7, 5, 0, 0, 179, 184, 3, 32, 16,
-		8, 180, 181, 10, 6, 0, 0, 181, 182, 7, 6, 0, 0, 182, 184, 3, 32, 16, 7,
-		183, 177, 1, 0, 0, 0, 183, 180, 1, 0, 0, 0, 184, 187, 1, 0, 0, 0, 185,
-		183, 1, 0, 0, 0, 185, 186, 1, 0, 0, 0, 186, 33, 1, 0, 0, 0, 187, 185, 1,
-		0, 0, 0, 23, 37, 40, 43, 49, 58, 68, 73, 82, 87, 89, 99, 105, 130, 138,
-		140, 147, 151, 157, 159, 166, 175, 183, 185,
+		0, 3, 0, 44, 8, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2, 1, 2, 5, 2,
+		54, 8, 2, 10, 2, 12, 2, 57, 9, 2, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1,
+		3, 1, 3, 3, 3, 67, 8, 3, 1, 3, 1, 3, 1, 3, 3, 3, 72, 8, 3, 1, 4, 1, 4,
+		1, 4, 1, 4, 1, 5, 1, 5, 1, 5, 3, 5, 81, 8, 5, 1, 5, 1, 5, 1, 5, 3, 5, 86,
+		8, 5, 3, 5, 88, 8, 5, 1, 6, 1, 6, 1, 6, 1, 7, 1, 7, 1, 7, 1, 8, 1, 8, 3,
+		8, 98, 8, 8, 1, 8, 1, 8, 5, 8, 102, 8, 8, 10, 8, 12, 8, 105, 9, 8, 1, 9,
+		1, 9, 1, 10, 1, 10, 1, 11, 1, 11, 1, 11, 1, 12, 1, 12, 1, 12, 1, 13, 1,
+		13, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14,
+		1, 14, 3, 14, 130, 8, 14, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14, 5,
+		14, 138, 8, 14, 10, 14, 12, 14, 141, 9, 14, 1, 15, 1, 15, 1, 15, 1, 15,
+		3, 15, 147, 8, 15, 1, 15, 1, 15, 3, 15, 151, 8, 15, 1, 15, 1, 15, 1, 15,
+		1, 15, 3, 15, 157, 8, 15, 3, 15, 159, 8, 15, 1, 16, 1, 16, 1, 16, 4, 16,
+		164, 8, 16, 11, 16, 12, 16, 165, 1, 16, 1, 16, 1, 16, 1, 16, 1, 16, 1,
+		16, 1, 16, 3, 16, 175, 8, 16, 1, 16, 1, 16, 1, 16, 1, 16, 1, 16, 1, 16,
+		5, 16, 183, 8, 16, 10, 16, 12, 16, 186, 9, 16, 1, 16, 0, 2, 28, 32, 17,
+		0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 0, 7, 1,
+		0, 21, 22, 2, 0, 7, 10, 16, 16, 2, 0, 11, 16, 18, 20, 1, 0, 24, 27, 1,
+		0, 29, 34, 1, 0, 37, 38, 1, 0, 35, 36, 201, 0, 34, 1, 0, 0, 0, 2, 47, 1,
+		0, 0, 0, 4, 50, 1, 0, 0, 0, 6, 71, 1, 0, 0, 0, 8, 73, 1, 0, 0, 0, 10, 77,
+		1, 0, 0, 0, 12, 89, 1, 0, 0, 0, 14, 92, 1, 0, 0, 0, 16, 95, 1, 0, 0, 0,
+		18, 106, 1, 0, 0, 0, 20, 108, 1, 0, 0, 0, 22, 110, 1, 0, 0, 0, 24, 113,
+		1, 0, 0, 0, 26, 116, 1, 0, 0, 0, 28, 129, 1, 0, 0, 0, 30, 158, 1, 0, 0,
+		0, 32, 174, 1, 0, 0, 0, 34, 35, 3, 2, 1, 0, 35, 37, 3, 8, 4, 0, 36, 38,
+		3, 10, 5, 0, 37, 36, 1, 0, 0, 0, 37, 38, 1, 0, 0, 0, 38, 40, 1, 0, 0, 0,
+		39, 41, 3, 12, 6, 0, 40, 39, 1, 0, 0, 0, 40, 41, 1, 0, 0, 0, 41, 43, 1,
+		0, 0, 0, 42, 44, 3, 14, 7, 0, 43, 42, 1, 0, 0, 0, 43, 44, 1, 0, 0, 0, 44,
+		45, 1, 0, 0, 0, 45, 46, 5, 0, 0, 1, 46, 1, 1, 0, 0, 0, 47, 48, 5, 1, 0,
+		0, 48, 49, 3, 4, 2, 0, 49, 3, 1, 0, 0, 0, 50, 55, 3, 6, 3, 0, 51, 52, 5,
+		44, 0, 0, 52, 54, 3, 6, 3, 0, 53, 51, 1, 0, 0, 0, 54, 57, 1, 0, 0, 0, 55,
+		53, 1, 0, 0, 0, 55, 56, 1, 0, 0, 0, 56, 5, 1, 0, 0, 0, 57, 55, 1, 0, 0,
+		0, 58, 72, 3, 20, 10, 0, 59, 72, 3, 22, 11, 0, 60, 72, 3, 24, 12, 0, 61,
+		72, 5, 47, 0, 0, 62, 72, 3, 30, 15, 0, 63, 66, 5, 42, 0, 0, 64, 67, 3,
+		32, 16, 0, 65, 67, 3, 28, 14, 0, 66, 64, 1, 0, 0, 0, 66, 65, 1, 0, 0, 0,
+		67, 68, 1, 0, 0, 0, 68, 69, 5, 43, 0, 0, 69, 70, 5, 47, 0, 0, 70, 72, 1,
+		0, 0, 0, 71, 58, 1, 0, 0, 0, 71, 59, 1, 0, 0, 0, 71, 60, 1, 0, 0, 0, 71,
+		61, 1, 0, 0, 0, 71, 62, 1, 0, 0, 0, 71, 63, 1, 0, 0, 0, 72, 7, 1, 0, 0,
+		0, 73, 74, 5, 2, 0, 0, 74, 75, 3, 18, 9, 0, 75, 76, 5, 47, 0, 0, 76, 9,
+		1, 0, 0, 0, 77, 80, 5, 3, 0, 0, 78, 81, 3, 18, 9, 0, 79, 81, 5, 17, 0,
+		0, 80, 78, 1, 0, 0, 0, 80, 79, 1, 0, 0, 0, 81, 87, 1, 0, 0, 0, 82, 85,
+		5, 44, 0, 0, 83, 86, 3, 18, 9, 0, 84, 86, 5, 17, 0, 0, 85, 83, 1, 0, 0,
+		0, 85, 84, 1, 0, 0, 0, 86, 88, 1, 0, 0, 0, 87, 82, 1, 0, 0, 0, 87, 88,
+		1, 0, 0, 0, 88, 11, 1, 0, 0, 0, 89, 90, 5, 4, 0, 0, 90, 91, 3, 28, 14,
+		0, 91, 13, 1, 0, 0, 0, 92, 93, 5, 5, 0, 0, 93, 94, 3, 16, 8, 0, 94, 15,
+		1, 0, 0, 0, 95, 97, 3, 32, 16, 0, 96, 98, 7, 0, 0, 0, 97, 96, 1, 0, 0,
+		0, 97, 98, 1, 0, 0, 0, 98, 103, 1, 0, 0, 0, 99, 100, 5, 44, 0, 0, 100,
+		102, 3, 16, 8, 0, 101, 99, 1, 0, 0, 0, 102, 105, 1, 0, 0, 0, 103, 101,
+		1, 0, 0, 0, 103, 104, 1, 0, 0, 0, 104, 17, 1, 0, 0, 0, 105, 103, 1, 0,
+		0, 0, 106, 107, 7, 1, 0, 0, 107, 19, 1, 0, 0, 0, 108, 109, 7, 2, 0, 0,
+		109, 21, 1, 0, 0, 0, 110, 111, 7, 3, 0, 0, 111, 112, 3, 20, 10, 0, 112,
+		23, 1, 0, 0, 0, 113, 114, 5, 23, 0, 0, 114, 115, 3, 20, 10, 0, 115, 25,
+		1, 0, 0, 0, 116, 117, 7, 4, 0, 0, 117, 27, 1, 0, 0, 0, 118, 119, 6, 14,
+		-1, 0, 119, 120, 5, 42, 0, 0, 120, 121, 3, 28, 14, 0, 121, 122, 5, 43,
+		0, 0, 122, 130, 1, 0, 0, 0, 123, 124, 5, 41, 0, 0, 124, 130, 3, 28, 14,
+		4, 125, 126, 3, 32, 16, 0, 126, 127, 3, 26, 13, 0, 127, 128, 3, 32, 16,
+		0, 128, 130, 1, 0, 0, 0, 129, 118, 1, 0, 0, 0, 129, 123, 1, 0, 0, 0, 129,
+		125, 1, 0, 0, 0, 130, 139, 1, 0, 0, 0, 131, 132, 10, 3, 0, 0, 132, 133,
+		5, 39, 0, 0, 133, 138, 3, 28, 14, 4, 134, 135, 10, 2, 0, 0, 135, 136, 5,
+		40, 0, 0, 136, 138, 3, 28, 14, 3, 137, 131, 1, 0, 0, 0, 137, 134, 1, 0,
+		0, 0, 138, 141, 1, 0, 0, 0, 139, 137, 1, 0, 0, 0, 139, 140, 1, 0, 0, 0,
+		140, 29, 1, 0, 0, 0, 141, 139, 1, 0, 0, 0, 142, 143, 5, 28, 0, 0, 143,
+		146, 5, 6, 0, 0, 144, 145, 5, 47, 0, 0, 145, 147, 5, 6, 0, 0, 146, 144,
+		1, 0, 0, 0, 146, 147, 1, 0, 0, 0, 147, 150, 1, 0, 0, 0, 148, 151, 3, 20,
+		10, 0, 149, 151, 3, 22, 11, 0, 150, 148, 1, 0, 0, 0, 150, 149, 1, 0, 0,
+		0, 151, 159, 1, 0, 0, 0, 152, 153, 5, 47, 0, 0, 153, 156, 5, 6, 0, 0, 154,
+		157, 3, 20, 10, 0, 155, 157, 3, 22, 11, 0, 156, 154, 1, 0, 0, 0, 156, 155,
+		1, 0, 0, 0, 157, 159, 1, 0, 0, 0, 158, 142, 1, 0, 0, 0, 158, 152, 1, 0,
+		0, 0, 159, 31, 1, 0, 0, 0, 160, 161, 6, 16, -1, 0, 161, 163, 5, 42, 0,
+		0, 162, 164, 3, 32, 16, 0, 163, 162, 1, 0, 0, 0, 164, 165, 1, 0, 0, 0,
+		165, 163, 1, 0, 0, 0, 165, 166, 1, 0, 0, 0, 166, 167, 1, 0, 0, 0, 167,
+		168, 5, 43, 0, 0, 168, 175, 1, 0, 0, 0, 169, 175, 3, 22, 11, 0, 170, 175,
+		3, 30, 15, 0, 171, 175, 5, 47, 0, 0, 172, 175, 3, 20, 10, 0, 173, 175,
+		5, 46, 0, 0, 174, 160, 1, 0, 0, 0, 174, 169, 1, 0, 0, 0, 174, 170, 1, 0,
+		0, 0, 174, 171, 1, 0, 0, 0, 174, 172, 1, 0, 0, 0, 174, 173, 1, 0, 0, 0,
+		175, 184, 1, 0, 0, 0, 176, 177, 10, 7, 0, 0, 177, 178, 7, 5, 0, 0, 178,
+		183, 3, 32, 16, 8, 179, 180, 10, 6, 0, 0, 180, 181, 7, 6, 0, 0, 181, 183,
+		3, 32, 16, 7, 182, 176, 1, 0, 0, 0, 182, 179, 1, 0, 0, 0, 183, 186, 1,
+		0, 0, 0, 184, 182, 1, 0, 0, 0, 184, 185, 1, 0, 0, 0, 185, 33, 1, 0, 0,
+		0, 186, 184, 1, 0, 0, 0, 22, 37, 40, 43, 55, 66, 71, 80, 85, 87, 97, 103,
+		129, 137, 139, 146, 150, 156, 158, 165, 174, 182, 184,
 	}
 	deserializer := antlr.NewATNDeserializer(nil)
 	staticData.atn = deserializer.Deserialize(staticData.serializedATN)
@@ -490,7 +489,6 @@ type IShowClauseContext interface {
 
 	// Getter signatures
 	ShowBody() IShowBodyContext
-	SequentialFunction() ISequentialFunctionContext
 
 	// IsShowClauseContext differentiates from other interfaces.
 	IsShowClauseContext()
@@ -544,22 +542,6 @@ func (s *ShowClauseContext) ShowBody() IShowBodyContext {
 	return t.(IShowBodyContext)
 }
 
-func (s *ShowClauseContext) SequentialFunction() ISequentialFunctionContext {
-	var t antlr.RuleContext
-	for _, ctx := range s.GetChildren() {
-		if _, ok := ctx.(ISequentialFunctionContext); ok {
-			t = ctx.(antlr.RuleContext)
-			break
-		}
-	}
-
-	if t == nil {
-		return nil
-	}
-
-	return t.(ISequentialFunctionContext)
-}
-
 func (s *ShowClauseContext) GetRuleContext() antlr.RuleContext {
 	return s
 }
@@ -581,8 +563,6 @@ func (s *ShowClauseContext) Accept(visitor antlr.ParseTreeVisitor) interface{} {
 func (p *pgqlParser) ShowClause() (localctx IShowClauseContext) {
 	localctx = NewShowClauseContext(p, p.GetParserRuleContext(), p.GetState())
 	p.EnterRule(localctx, 2, pgqlParserRULE_showClause)
-	var _la int
-
 	p.EnterOuterAlt(localctx, 1)
 	{
 		p.SetState(47)
@@ -592,22 +572,8 @@ func (p *pgqlParser) ShowClause() (localctx IShowClauseContext) {
 			goto errorExit
 		}
 	}
-	p.SetState(49)
-	p.GetErrorHandler().Sync(p)
-	if p.HasError() {
-		goto errorExit
-	}
-	_la = p.GetTokenStream().LA(1)
-
-	if _la == pgqlParserRUNNING {
-		{
-			p.SetState(48)
-			p.SequentialFunction()
-		}
-
-	}
 	{
-		p.SetState(51)
+		p.SetState(48)
 		p.ShowBody()
 	}
 
@@ -747,10 +713,10 @@ func (p *pgqlParser) ShowBody() (localctx IShowBodyContext) {
 
 	p.EnterOuterAlt(localctx, 1)
 	{
-		p.SetState(53)
+		p.SetState(50)
 		p.ShowFragment()
 	}
-	p.SetState(58)
+	p.SetState(55)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
 		goto errorExit
@@ -759,7 +725,7 @@ func (p *pgqlParser) ShowBody() (localctx IShowBodyContext) {
 
 	for _la == pgqlParserCOMMA {
 		{
-			p.SetState(54)
+			p.SetState(51)
 			p.Match(pgqlParserCOMMA)
 			if p.HasError() {
 				// Recognition error - abort rule
@@ -767,11 +733,11 @@ func (p *pgqlParser) ShowBody() (localctx IShowBodyContext) {
 			}
 		}
 		{
-			p.SetState(55)
+			p.SetState(52)
 			p.ShowFragment()
 		}
 
-		p.SetState(60)
+		p.SetState(57)
 		p.GetErrorHandler().Sync(p)
 		if p.HasError() {
 			goto errorExit
@@ -802,6 +768,7 @@ type IShowFragmentContext interface {
 	// Getter signatures
 	Measure() IMeasureContext
 	AggregateFunction() IAggregateFunctionContext
+	SequentialFunction() ISequentialFunctionContext
 	IDENTIFIER() antlr.TerminalNode
 	Scope() IScopeContext
 	LPAREN() antlr.TerminalNode
@@ -875,6 +842,22 @@ func (s *ShowFragmentContext) AggregateFunction() IAggregateFunctionContext {
 	}
 
 	return t.(IAggregateFunctionContext)
+}
+
+func (s *ShowFragmentContext) SequentialFunction() ISequentialFunctionContext {
+	var t antlr.RuleContext
+	for _, ctx := range s.GetChildren() {
+		if _, ok := ctx.(ISequentialFunctionContext); ok {
+			t = ctx.(antlr.RuleContext)
+			break
+		}
+	}
+
+	if t == nil {
+		return nil
+	}
+
+	return t.(ISequentialFunctionContext)
 }
 
 func (s *ShowFragmentContext) IDENTIFIER() antlr.TerminalNode {
@@ -958,31 +941,38 @@ func (s *ShowFragmentContext) Accept(visitor antlr.ParseTreeVisitor) interface{}
 func (p *pgqlParser) ShowFragment() (localctx IShowFragmentContext) {
 	localctx = NewShowFragmentContext(p, p.GetParserRuleContext(), p.GetState())
 	p.EnterRule(localctx, 6, pgqlParserRULE_showFragment)
-	p.SetState(73)
+	p.SetState(71)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
 		goto errorExit
 	}
 
-	switch p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 6, p.GetParserRuleContext()) {
+	switch p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 5, p.GetParserRuleContext()) {
 	case 1:
 		p.EnterOuterAlt(localctx, 1)
 		{
-			p.SetState(61)
+			p.SetState(58)
 			p.Measure()
 		}
 
 	case 2:
 		p.EnterOuterAlt(localctx, 2)
 		{
-			p.SetState(62)
+			p.SetState(59)
 			p.AggregateFunction()
 		}
 
 	case 3:
 		p.EnterOuterAlt(localctx, 3)
 		{
-			p.SetState(63)
+			p.SetState(60)
+			p.SequentialFunction()
+		}
+
+	case 4:
+		p.EnterOuterAlt(localctx, 4)
+		{
+			p.SetState(61)
 			p.Match(pgqlParserIDENTIFIER)
 			if p.HasError() {
 				// Recognition error - abort rule
@@ -990,39 +980,39 @@ func (p *pgqlParser) ShowFragment() (localctx IShowFragmentContext) {
 			}
 		}
 
-	case 4:
-		p.EnterOuterAlt(localctx, 4)
-		{
-			p.SetState(64)
-			p.Scope()
-		}
-
 	case 5:
 		p.EnterOuterAlt(localctx, 5)
 		{
-			p.SetState(65)
+			p.SetState(62)
+			p.Scope()
+		}
+
+	case 6:
+		p.EnterOuterAlt(localctx, 6)
+		{
+			p.SetState(63)
 			p.Match(pgqlParserLPAREN)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
 			}
 		}
-		p.SetState(68)
+		p.SetState(66)
 		p.GetErrorHandler().Sync(p)
 		if p.HasError() {
 			goto errorExit
 		}
 
-		switch p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 5, p.GetParserRuleContext()) {
+		switch p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 4, p.GetParserRuleContext()) {
 		case 1:
 			{
-				p.SetState(66)
+				p.SetState(64)
 				p.expr(0)
 			}
 
 		case 2:
 			{
-				p.SetState(67)
+				p.SetState(65)
 				p.predicate(0)
 			}
 
@@ -1030,7 +1020,7 @@ func (p *pgqlParser) ShowFragment() (localctx IShowFragmentContext) {
 			goto errorExit
 		}
 		{
-			p.SetState(70)
+			p.SetState(68)
 			p.Match(pgqlParserRPAREN)
 			if p.HasError() {
 				// Recognition error - abort rule
@@ -1038,7 +1028,7 @@ func (p *pgqlParser) ShowFragment() (localctx IShowFragmentContext) {
 			}
 		}
 		{
-			p.SetState(71)
+			p.SetState(69)
 			p.Match(pgqlParserIDENTIFIER)
 			if p.HasError() {
 				// Recognition error - abort rule
@@ -1153,7 +1143,7 @@ func (p *pgqlParser) ForClause() (localctx IForClauseContext) {
 	p.EnterRule(localctx, 8, pgqlParserRULE_forClause)
 	p.EnterOuterAlt(localctx, 1)
 	{
-		p.SetState(75)
+		p.SetState(73)
 		p.Match(pgqlParserT__1)
 		if p.HasError() {
 			// Recognition error - abort rule
@@ -1161,11 +1151,11 @@ func (p *pgqlParser) ForClause() (localctx IForClauseContext) {
 		}
 	}
 	{
-		p.SetState(76)
+		p.SetState(74)
 		p.Dimension()
 	}
 	{
-		p.SetState(77)
+		p.SetState(75)
 		p.Match(pgqlParserIDENTIFIER)
 		if p.HasError() {
 			// Recognition error - abort rule
@@ -1314,14 +1304,14 @@ func (p *pgqlParser) ByClause() (localctx IByClauseContext) {
 
 	p.EnterOuterAlt(localctx, 1)
 	{
-		p.SetState(79)
+		p.SetState(77)
 		p.Match(pgqlParserT__2)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
 		}
 	}
-	p.SetState(82)
+	p.SetState(80)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
 		goto errorExit
@@ -1330,13 +1320,13 @@ func (p *pgqlParser) ByClause() (localctx IByClauseContext) {
 	switch p.GetTokenStream().LA(1) {
 	case pgqlParserPLAYER, pgqlParserTEAM, pgqlParserDATE, pgqlParserTYPE, pgqlParserWIN:
 		{
-			p.SetState(80)
+			p.SetState(78)
 			p.Dimension()
 		}
 
 	case pgqlParserGAME:
 		{
-			p.SetState(81)
+			p.SetState(79)
 			p.Match(pgqlParserGAME)
 			if p.HasError() {
 				// Recognition error - abort rule
@@ -1348,7 +1338,7 @@ func (p *pgqlParser) ByClause() (localctx IByClauseContext) {
 		p.SetError(antlr.NewNoViableAltException(p, nil, nil, nil, nil, nil))
 		goto errorExit
 	}
-	p.SetState(89)
+	p.SetState(87)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
 		goto errorExit
@@ -1357,14 +1347,14 @@ func (p *pgqlParser) ByClause() (localctx IByClauseContext) {
 
 	if _la == pgqlParserCOMMA {
 		{
-			p.SetState(84)
+			p.SetState(82)
 			p.Match(pgqlParserCOMMA)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
 			}
 		}
-		p.SetState(87)
+		p.SetState(85)
 		p.GetErrorHandler().Sync(p)
 		if p.HasError() {
 			goto errorExit
@@ -1373,13 +1363,13 @@ func (p *pgqlParser) ByClause() (localctx IByClauseContext) {
 		switch p.GetTokenStream().LA(1) {
 		case pgqlParserPLAYER, pgqlParserTEAM, pgqlParserDATE, pgqlParserTYPE, pgqlParserWIN:
 			{
-				p.SetState(85)
+				p.SetState(83)
 				p.Dimension()
 			}
 
 		case pgqlParserGAME:
 			{
-				p.SetState(86)
+				p.SetState(84)
 				p.Match(pgqlParserGAME)
 				if p.HasError() {
 					// Recognition error - abort rule
@@ -1492,7 +1482,7 @@ func (p *pgqlParser) WhereClause() (localctx IWhereClauseContext) {
 	p.EnterRule(localctx, 12, pgqlParserRULE_whereClause)
 	p.EnterOuterAlt(localctx, 1)
 	{
-		p.SetState(91)
+		p.SetState(89)
 		p.Match(pgqlParserT__3)
 		if p.HasError() {
 			// Recognition error - abort rule
@@ -1500,7 +1490,7 @@ func (p *pgqlParser) WhereClause() (localctx IWhereClauseContext) {
 		}
 	}
 	{
-		p.SetState(92)
+		p.SetState(90)
 		p.predicate(0)
 	}
 
@@ -1602,7 +1592,7 @@ func (p *pgqlParser) SortByClause() (localctx ISortByClauseContext) {
 	p.EnterRule(localctx, 14, pgqlParserRULE_sortByClause)
 	p.EnterOuterAlt(localctx, 1)
 	{
-		p.SetState(94)
+		p.SetState(92)
 		p.Match(pgqlParserT__4)
 		if p.HasError() {
 			// Recognition error - abort rule
@@ -1610,7 +1600,7 @@ func (p *pgqlParser) SortByClause() (localctx ISortByClauseContext) {
 		}
 	}
 	{
-		p.SetState(95)
+		p.SetState(93)
 		p.SortBody()
 	}
 
@@ -1779,10 +1769,10 @@ func (p *pgqlParser) SortBody() (localctx ISortBodyContext) {
 
 	p.EnterOuterAlt(localctx, 1)
 	{
-		p.SetState(97)
+		p.SetState(95)
 		p.expr(0)
 	}
-	p.SetState(99)
+	p.SetState(97)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
 		goto errorExit
@@ -1791,7 +1781,7 @@ func (p *pgqlParser) SortBody() (localctx ISortBodyContext) {
 
 	if _la == pgqlParserDESC || _la == pgqlParserASC {
 		{
-			p.SetState(98)
+			p.SetState(96)
 			_la = p.GetTokenStream().LA(1)
 
 			if !(_la == pgqlParserDESC || _la == pgqlParserASC) {
@@ -1803,19 +1793,19 @@ func (p *pgqlParser) SortBody() (localctx ISortBodyContext) {
 		}
 
 	}
-	p.SetState(105)
+	p.SetState(103)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
 		goto errorExit
 	}
-	_alt = p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 11, p.GetParserRuleContext())
+	_alt = p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 10, p.GetParserRuleContext())
 	if p.HasError() {
 		goto errorExit
 	}
 	for _alt != 2 && _alt != antlr.ATNInvalidAltNumber {
 		if _alt == 1 {
 			{
-				p.SetState(101)
+				p.SetState(99)
 				p.Match(pgqlParserCOMMA)
 				if p.HasError() {
 					// Recognition error - abort rule
@@ -1823,17 +1813,17 @@ func (p *pgqlParser) SortBody() (localctx ISortBodyContext) {
 				}
 			}
 			{
-				p.SetState(102)
+				p.SetState(100)
 				p.SortBody()
 			}
 
 		}
-		p.SetState(107)
+		p.SetState(105)
 		p.GetErrorHandler().Sync(p)
 		if p.HasError() {
 			goto errorExit
 		}
-		_alt = p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 11, p.GetParserRuleContext())
+		_alt = p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 10, p.GetParserRuleContext())
 		if p.HasError() {
 			goto errorExit
 		}
@@ -1947,7 +1937,7 @@ func (p *pgqlParser) Dimension() (localctx IDimensionContext) {
 
 	p.EnterOuterAlt(localctx, 1)
 	{
-		p.SetState(108)
+		p.SetState(106)
 		_la = p.GetTokenStream().LA(1)
 
 		if !((int64(_la) & ^0x3f) == 0 && ((int64(1)<<_la)&67456) != 0) {
@@ -2086,7 +2076,7 @@ func (p *pgqlParser) Measure() (localctx IMeasureContext) {
 
 	p.EnterOuterAlt(localctx, 1)
 	{
-		p.SetState(110)
+		p.SetState(108)
 		_la = p.GetTokenStream().LA(1)
 
 		if !((int64(_la) & ^0x3f) == 0 && ((int64(1)<<_la)&1964032) != 0) {
@@ -2217,7 +2207,7 @@ func (p *pgqlParser) AggregateFunction() (localctx IAggregateFunctionContext) {
 
 	p.EnterOuterAlt(localctx, 1)
 	{
-		p.SetState(112)
+		p.SetState(110)
 		_la = p.GetTokenStream().LA(1)
 
 		if !((int64(_la) & ^0x3f) == 0 && ((int64(1)<<_la)&251658240) != 0) {
@@ -2228,7 +2218,7 @@ func (p *pgqlParser) AggregateFunction() (localctx IAggregateFunctionContext) {
 		}
 	}
 	{
-		p.SetState(113)
+		p.SetState(111)
 		p.Measure()
 	}
 
@@ -2254,6 +2244,7 @@ type ISequentialFunctionContext interface {
 
 	// Getter signatures
 	RUNNING() antlr.TerminalNode
+	Measure() IMeasureContext
 
 	// IsSequentialFunctionContext differentiates from other interfaces.
 	IsSequentialFunctionContext()
@@ -2295,6 +2286,22 @@ func (s *SequentialFunctionContext) RUNNING() antlr.TerminalNode {
 	return s.GetToken(pgqlParserRUNNING, 0)
 }
 
+func (s *SequentialFunctionContext) Measure() IMeasureContext {
+	var t antlr.RuleContext
+	for _, ctx := range s.GetChildren() {
+		if _, ok := ctx.(IMeasureContext); ok {
+			t = ctx.(antlr.RuleContext)
+			break
+		}
+	}
+
+	if t == nil {
+		return nil
+	}
+
+	return t.(IMeasureContext)
+}
+
 func (s *SequentialFunctionContext) GetRuleContext() antlr.RuleContext {
 	return s
 }
@@ -2318,12 +2325,16 @@ func (p *pgqlParser) SequentialFunction() (localctx ISequentialFunctionContext) 
 	p.EnterRule(localctx, 24, pgqlParserRULE_sequentialFunction)
 	p.EnterOuterAlt(localctx, 1)
 	{
-		p.SetState(115)
+		p.SetState(113)
 		p.Match(pgqlParserRUNNING)
 		if p.HasError() {
 			// Recognition error - abort rule
 			goto errorExit
 		}
+	}
+	{
+		p.SetState(114)
+		p.Measure()
 	}
 
 errorExit:
@@ -2439,7 +2450,7 @@ func (p *pgqlParser) ComparisonOperator() (localctx IComparisonOperatorContext) 
 
 	p.EnterOuterAlt(localctx, 1)
 	{
-		p.SetState(117)
+		p.SetState(116)
 		_la = p.GetTokenStream().LA(1)
 
 		if !((int64(_la) & ^0x3f) == 0 && ((int64(1)<<_la)&33822867456) != 0) {
@@ -2670,16 +2681,16 @@ func (p *pgqlParser) predicate(_p int) (localctx IPredicateContext) {
 	var _alt int
 
 	p.EnterOuterAlt(localctx, 1)
-	p.SetState(130)
+	p.SetState(129)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
 		goto errorExit
 	}
 
-	switch p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 12, p.GetParserRuleContext()) {
+	switch p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 11, p.GetParserRuleContext()) {
 	case 1:
 		{
-			p.SetState(120)
+			p.SetState(119)
 			p.Match(pgqlParserLPAREN)
 			if p.HasError() {
 				// Recognition error - abort rule
@@ -2687,11 +2698,11 @@ func (p *pgqlParser) predicate(_p int) (localctx IPredicateContext) {
 			}
 		}
 		{
-			p.SetState(121)
+			p.SetState(120)
 			p.predicate(0)
 		}
 		{
-			p.SetState(122)
+			p.SetState(121)
 			p.Match(pgqlParserRPAREN)
 			if p.HasError() {
 				// Recognition error - abort rule
@@ -2701,7 +2712,7 @@ func (p *pgqlParser) predicate(_p int) (localctx IPredicateContext) {
 
 	case 2:
 		{
-			p.SetState(124)
+			p.SetState(123)
 			p.Match(pgqlParserLOGICALNOT)
 			if p.HasError() {
 				// Recognition error - abort rule
@@ -2709,21 +2720,21 @@ func (p *pgqlParser) predicate(_p int) (localctx IPredicateContext) {
 			}
 		}
 		{
-			p.SetState(125)
+			p.SetState(124)
 			p.predicate(4)
 		}
 
 	case 3:
 		{
-			p.SetState(126)
+			p.SetState(125)
 			p.expr(0)
 		}
 		{
-			p.SetState(127)
+			p.SetState(126)
 			p.ComparisonOperator()
 		}
 		{
-			p.SetState(128)
+			p.SetState(127)
 			p.expr(0)
 		}
 
@@ -2731,12 +2742,12 @@ func (p *pgqlParser) predicate(_p int) (localctx IPredicateContext) {
 		goto errorExit
 	}
 	p.GetParserRuleContext().SetStop(p.GetTokenStream().LT(-1))
-	p.SetState(140)
+	p.SetState(139)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
 		goto errorExit
 	}
-	_alt = p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 14, p.GetParserRuleContext())
+	_alt = p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 13, p.GetParserRuleContext())
 	if p.HasError() {
 		goto errorExit
 	}
@@ -2746,24 +2757,24 @@ func (p *pgqlParser) predicate(_p int) (localctx IPredicateContext) {
 				p.TriggerExitRuleEvent()
 			}
 			_prevctx = localctx
-			p.SetState(138)
+			p.SetState(137)
 			p.GetErrorHandler().Sync(p)
 			if p.HasError() {
 				goto errorExit
 			}
 
-			switch p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 13, p.GetParserRuleContext()) {
+			switch p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 12, p.GetParserRuleContext()) {
 			case 1:
 				localctx = NewPredicateContext(p, _parentctx, _parentState)
 				p.PushNewRecursionContext(localctx, _startState, pgqlParserRULE_predicate)
-				p.SetState(132)
+				p.SetState(131)
 
 				if !(p.Precpred(p.GetParserRuleContext(), 3)) {
 					p.SetError(antlr.NewFailedPredicateException(p, "p.Precpred(p.GetParserRuleContext(), 3)", ""))
 					goto errorExit
 				}
 				{
-					p.SetState(133)
+					p.SetState(132)
 					p.Match(pgqlParserLOGICALAND)
 					if p.HasError() {
 						// Recognition error - abort rule
@@ -2771,21 +2782,21 @@ func (p *pgqlParser) predicate(_p int) (localctx IPredicateContext) {
 					}
 				}
 				{
-					p.SetState(134)
+					p.SetState(133)
 					p.predicate(4)
 				}
 
 			case 2:
 				localctx = NewPredicateContext(p, _parentctx, _parentState)
 				p.PushNewRecursionContext(localctx, _startState, pgqlParserRULE_predicate)
-				p.SetState(135)
+				p.SetState(134)
 
 				if !(p.Precpred(p.GetParserRuleContext(), 2)) {
 					p.SetError(antlr.NewFailedPredicateException(p, "p.Precpred(p.GetParserRuleContext(), 2)", ""))
 					goto errorExit
 				}
 				{
-					p.SetState(136)
+					p.SetState(135)
 					p.Match(pgqlParserLOGICALOR)
 					if p.HasError() {
 						// Recognition error - abort rule
@@ -2793,7 +2804,7 @@ func (p *pgqlParser) predicate(_p int) (localctx IPredicateContext) {
 					}
 				}
 				{
-					p.SetState(137)
+					p.SetState(136)
 					p.predicate(3)
 				}
 
@@ -2802,12 +2813,12 @@ func (p *pgqlParser) predicate(_p int) (localctx IPredicateContext) {
 			}
 
 		}
-		p.SetState(142)
+		p.SetState(141)
 		p.GetErrorHandler().Sync(p)
 		if p.HasError() {
 			goto errorExit
 		}
-		_alt = p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 14, p.GetParserRuleContext())
+		_alt = p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 13, p.GetParserRuleContext())
 		if p.HasError() {
 			goto errorExit
 		}
@@ -2938,7 +2949,7 @@ func (p *pgqlParser) Scope() (localctx IScopeContext) {
 	p.EnterRule(localctx, 30, pgqlParserRULE_scope)
 	var _la int
 
-	p.SetState(159)
+	p.SetState(158)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
 		goto errorExit
@@ -2948,7 +2959,7 @@ func (p *pgqlParser) Scope() (localctx IScopeContext) {
 	case pgqlParserGAMEIDENTIFIER:
 		p.EnterOuterAlt(localctx, 1)
 		{
-			p.SetState(143)
+			p.SetState(142)
 			p.Match(pgqlParserGAMEIDENTIFIER)
 			if p.HasError() {
 				// Recognition error - abort rule
@@ -2956,14 +2967,14 @@ func (p *pgqlParser) Scope() (localctx IScopeContext) {
 			}
 		}
 		{
-			p.SetState(144)
+			p.SetState(143)
 			p.Match(pgqlParserT__5)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
 			}
 		}
-		p.SetState(147)
+		p.SetState(146)
 		p.GetErrorHandler().Sync(p)
 		if p.HasError() {
 			goto errorExit
@@ -2972,7 +2983,7 @@ func (p *pgqlParser) Scope() (localctx IScopeContext) {
 
 		if _la == pgqlParserIDENTIFIER {
 			{
-				p.SetState(145)
+				p.SetState(144)
 				p.Match(pgqlParserIDENTIFIER)
 				if p.HasError() {
 					// Recognition error - abort rule
@@ -2980,7 +2991,7 @@ func (p *pgqlParser) Scope() (localctx IScopeContext) {
 				}
 			}
 			{
-				p.SetState(146)
+				p.SetState(145)
 				p.Match(pgqlParserT__5)
 				if p.HasError() {
 					// Recognition error - abort rule
@@ -2989,7 +3000,7 @@ func (p *pgqlParser) Scope() (localctx IScopeContext) {
 			}
 
 		}
-		p.SetState(151)
+		p.SetState(150)
 		p.GetErrorHandler().Sync(p)
 		if p.HasError() {
 			goto errorExit
@@ -2998,13 +3009,13 @@ func (p *pgqlParser) Scope() (localctx IScopeContext) {
 		switch p.GetTokenStream().LA(1) {
 		case pgqlParserKILLS, pgqlParserDAMAGE, pgqlParserASSISTS, pgqlParserRESCUES, pgqlParserRECALLS, pgqlParserWIN, pgqlParserTOTALWINS, pgqlParserTOTALLOSES, pgqlParserGAMECOUNT:
 			{
-				p.SetState(149)
+				p.SetState(148)
 				p.Measure()
 			}
 
 		case pgqlParserAVERAGE, pgqlParserTOTAL, pgqlParserMIN, pgqlParserMAX:
 			{
-				p.SetState(150)
+				p.SetState(149)
 				p.AggregateFunction()
 			}
 
@@ -3016,7 +3027,7 @@ func (p *pgqlParser) Scope() (localctx IScopeContext) {
 	case pgqlParserIDENTIFIER:
 		p.EnterOuterAlt(localctx, 2)
 		{
-			p.SetState(153)
+			p.SetState(152)
 			p.Match(pgqlParserIDENTIFIER)
 			if p.HasError() {
 				// Recognition error - abort rule
@@ -3024,14 +3035,14 @@ func (p *pgqlParser) Scope() (localctx IScopeContext) {
 			}
 		}
 		{
-			p.SetState(154)
+			p.SetState(153)
 			p.Match(pgqlParserT__5)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
 			}
 		}
-		p.SetState(157)
+		p.SetState(156)
 		p.GetErrorHandler().Sync(p)
 		if p.HasError() {
 			goto errorExit
@@ -3040,13 +3051,13 @@ func (p *pgqlParser) Scope() (localctx IScopeContext) {
 		switch p.GetTokenStream().LA(1) {
 		case pgqlParserKILLS, pgqlParserDAMAGE, pgqlParserASSISTS, pgqlParserRESCUES, pgqlParserRECALLS, pgqlParserWIN, pgqlParserTOTALWINS, pgqlParserTOTALLOSES, pgqlParserGAMECOUNT:
 			{
-				p.SetState(155)
+				p.SetState(154)
 				p.Measure()
 			}
 
 		case pgqlParserAVERAGE, pgqlParserTOTAL, pgqlParserMIN, pgqlParserMAX:
 			{
-				p.SetState(156)
+				p.SetState(155)
 				p.AggregateFunction()
 			}
 
@@ -3288,23 +3299,23 @@ func (p *pgqlParser) expr(_p int) (localctx IExprContext) {
 	var _alt int
 
 	p.EnterOuterAlt(localctx, 1)
-	p.SetState(175)
+	p.SetState(174)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
 		goto errorExit
 	}
 
-	switch p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 20, p.GetParserRuleContext()) {
+	switch p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 19, p.GetParserRuleContext()) {
 	case 1:
 		{
-			p.SetState(162)
+			p.SetState(161)
 			p.Match(pgqlParserLPAREN)
 			if p.HasError() {
 				// Recognition error - abort rule
 				goto errorExit
 			}
 		}
-		p.SetState(164)
+		p.SetState(163)
 		p.GetErrorHandler().Sync(p)
 		if p.HasError() {
 			goto errorExit
@@ -3313,11 +3324,11 @@ func (p *pgqlParser) expr(_p int) (localctx IExprContext) {
 
 		for ok := true; ok; ok = ((int64(_la) & ^0x3f) == 0 && ((int64(1)<<_la)&215504801101824) != 0) {
 			{
-				p.SetState(163)
+				p.SetState(162)
 				p.expr(0)
 			}
 
-			p.SetState(166)
+			p.SetState(165)
 			p.GetErrorHandler().Sync(p)
 			if p.HasError() {
 				goto errorExit
@@ -3325,7 +3336,7 @@ func (p *pgqlParser) expr(_p int) (localctx IExprContext) {
 			_la = p.GetTokenStream().LA(1)
 		}
 		{
-			p.SetState(168)
+			p.SetState(167)
 			p.Match(pgqlParserRPAREN)
 			if p.HasError() {
 				// Recognition error - abort rule
@@ -3335,19 +3346,19 @@ func (p *pgqlParser) expr(_p int) (localctx IExprContext) {
 
 	case 2:
 		{
-			p.SetState(170)
+			p.SetState(169)
 			p.AggregateFunction()
 		}
 
 	case 3:
 		{
-			p.SetState(171)
+			p.SetState(170)
 			p.Scope()
 		}
 
 	case 4:
 		{
-			p.SetState(172)
+			p.SetState(171)
 			p.Match(pgqlParserIDENTIFIER)
 			if p.HasError() {
 				// Recognition error - abort rule
@@ -3357,13 +3368,13 @@ func (p *pgqlParser) expr(_p int) (localctx IExprContext) {
 
 	case 5:
 		{
-			p.SetState(173)
+			p.SetState(172)
 			p.Measure()
 		}
 
 	case 6:
 		{
-			p.SetState(174)
+			p.SetState(173)
 			p.Match(pgqlParserNUMBER)
 			if p.HasError() {
 				// Recognition error - abort rule
@@ -3375,12 +3386,12 @@ func (p *pgqlParser) expr(_p int) (localctx IExprContext) {
 		goto errorExit
 	}
 	p.GetParserRuleContext().SetStop(p.GetTokenStream().LT(-1))
-	p.SetState(185)
+	p.SetState(184)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
 		goto errorExit
 	}
-	_alt = p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 22, p.GetParserRuleContext())
+	_alt = p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 21, p.GetParserRuleContext())
 	if p.HasError() {
 		goto errorExit
 	}
@@ -3390,24 +3401,24 @@ func (p *pgqlParser) expr(_p int) (localctx IExprContext) {
 				p.TriggerExitRuleEvent()
 			}
 			_prevctx = localctx
-			p.SetState(183)
+			p.SetState(182)
 			p.GetErrorHandler().Sync(p)
 			if p.HasError() {
 				goto errorExit
 			}
 
-			switch p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 21, p.GetParserRuleContext()) {
+			switch p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 20, p.GetParserRuleContext()) {
 			case 1:
 				localctx = NewExprContext(p, _parentctx, _parentState)
 				p.PushNewRecursionContext(localctx, _startState, pgqlParserRULE_expr)
-				p.SetState(177)
+				p.SetState(176)
 
 				if !(p.Precpred(p.GetParserRuleContext(), 7)) {
 					p.SetError(antlr.NewFailedPredicateException(p, "p.Precpred(p.GetParserRuleContext(), 7)", ""))
 					goto errorExit
 				}
 				{
-					p.SetState(178)
+					p.SetState(177)
 					_la = p.GetTokenStream().LA(1)
 
 					if !(_la == pgqlParserMULTIPLY || _la == pgqlParserDIVIDE) {
@@ -3418,21 +3429,21 @@ func (p *pgqlParser) expr(_p int) (localctx IExprContext) {
 					}
 				}
 				{
-					p.SetState(179)
+					p.SetState(178)
 					p.expr(8)
 				}
 
 			case 2:
 				localctx = NewExprContext(p, _parentctx, _parentState)
 				p.PushNewRecursionContext(localctx, _startState, pgqlParserRULE_expr)
-				p.SetState(180)
+				p.SetState(179)
 
 				if !(p.Precpred(p.GetParserRuleContext(), 6)) {
 					p.SetError(antlr.NewFailedPredicateException(p, "p.Precpred(p.GetParserRuleContext(), 6)", ""))
 					goto errorExit
 				}
 				{
-					p.SetState(181)
+					p.SetState(180)
 					_la = p.GetTokenStream().LA(1)
 
 					if !(_la == pgqlParserSUM || _la == pgqlParserDIFFERENCE) {
@@ -3443,7 +3454,7 @@ func (p *pgqlParser) expr(_p int) (localctx IExprContext) {
 					}
 				}
 				{
-					p.SetState(182)
+					p.SetState(181)
 					p.expr(7)
 				}
 
@@ -3452,12 +3463,12 @@ func (p *pgqlParser) expr(_p int) (localctx IExprContext) {
 			}
 
 		}
-		p.SetState(187)
+		p.SetState(186)
 		p.GetErrorHandler().Sync(p)
 		if p.HasError() {
 			goto errorExit
 		}
-		_alt = p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 22, p.GetParserRuleContext())
+		_alt = p.GetInterpreter().AdaptivePredict(p.BaseParser, p.GetTokenStream(), 21, p.GetParserRuleContext())
 		if p.HasError() {
 			goto errorExit
 		}

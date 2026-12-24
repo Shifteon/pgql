@@ -5,10 +5,11 @@ grammar pgql;
 statement : showClause forClause byClause? whereClause? sortByClause? EOF ;
 
 /* Clauses */
-showClause :  'show' sequentialFunction? showBody ;
+showClause :  'show' showBody ;
 showBody : showFragment (COMMA showFragment)* ;
 showFragment : measure 
              | aggregateFunction 
+             | sequentialFunction
              | IDENTIFIER
              | scope 
              | (LPAREN (expr | predicate) RPAREN IDENTIFIER) ;
@@ -22,7 +23,7 @@ sortBody : expr (DESC | ASC)? (COMMA sortBody)* ;
 dimension : PLAYER | TEAM | DATE | TYPE | WIN ;
 measure : KILLS | DAMAGE | ASSISTS | RESCUES | RECALLS | WIN | TOTALLOSES | TOTALWINS | GAMECOUNT ;
 aggregateFunction : (AVERAGE | TOTAL | MAX | MIN) measure ;
-sequentialFunction : RUNNING ;
+sequentialFunction : RUNNING measure ;
 comparisonOperator : LESSER | GREATER | LESSEREQUAL | GREATEREQUAL | EQUAL | NOTEQUAL ;
 
 /* TODO: support direct boolean expressions. Such as where win or where not win */

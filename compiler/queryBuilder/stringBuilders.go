@@ -366,6 +366,12 @@ func buildScopeString(s queryplanner.Scope) (string, error) {
 		sb.WriteString(", 2)")
 	}
 
+	// TODO: Add an alias when the scope is used in the show
+	// sb.WriteString(" AS ")
+	// if s.EntityType == queryplanner.PlayerEntity {
+
+	// }
+
 	return sb.String(), nil
 }
 
