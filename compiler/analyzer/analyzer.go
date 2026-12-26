@@ -449,6 +449,8 @@ func (a *Analyzer) GetPredicateGrainLevel(ctx *parser.PredicateContext) GrainLev
 
 		if leftGrainLevel != rightGrainLevel || leftGrainLevel == GrainMixed || rightGrainLevel == GrainMixed {
 			grainLevel = GrainMixed
+		} else {
+			grainLevel = leftGrainLevel
 		}
 	}
 

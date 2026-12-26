@@ -774,6 +774,19 @@ func TestPredicate(t *testing.T) {
 			expectedMessage: "Both sides of an OR must share the same grain level!",
 		},
 		{
+			name:  "logical or nested game-scoped AND with summary",
+			input: testutil.CreatePredicateContext("(g:damage > 500 and g:kills >= 8) or kills > 20"),
+			a: Analyzer{
+				Grain: Grain{
+					BaseDimension:      TeamDimension,
+					BaseDimensionValue: "ib",
+					Refinements:        []Dimension{},
+					GrainLevel:         GrainSummary,
+				},
+			},
+			expectedMessage: "Both sides of an OR must share the same grain level!",
+		},
+		{
 			name:  "mixed grains with OR in parens",
 			input: testutil.CreatePredicateContext("g:kills > 8 and assists < 8 and (damage = 900 or damage = 800)"),
 			a: Analyzer{
@@ -957,6 +970,18 @@ func TestGetPredicateGrainLevel(t *testing.T) {
 			input:    "not ben:kills < 9",
 			a:        Analyzer{Grain: Grain{GrainLevel: GrainSummary}},
 			expected: GrainSummary,
+		},
+		{
+			name:     "preserves game grain when both sides of AND are game grain",
+			input:    "g:damage > 500 and g:kills >= 8",
+			a:        Analyzer{Grain: Grain{GrainLevel: GrainSummary}},
+			expected: GrainGame,
+		},
+		{
+			name:     "preserves game grain when both sides of OR are game grain",
+			input:    "g:damage > 500 or g:kills >= 8",
+			a:        Analyzer{Grain: Grain{GrainLevel: GrainStat}},
+			expected: GrainGame,
 		},
 		{
 			name:     "Grain is not mixed when statement grain is game and game scope is used",

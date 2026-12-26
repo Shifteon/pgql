@@ -45,6 +45,18 @@ func TestCompile(t *testing.T) {
 				"GROUP BY teams.name",
 		},
 		{
+			name:  "Team summary with compound game-scoped WHERE",
+			input: "show kills for team ic where g:damage > 500 and g:kills >= 8",
+			expected: "WITH qualified_games as (SELECT games.id as game_id FROM game_player_stats INNER JOIN games ON game_player_stats.game_id = games.id INNER JOIN teams ON games.team_id = teams.id \n" +
+				"WHERE teams.name = 'Isaac, Cody'\n" +
+				"GROUP BY games.id\n" +
+				"HAVING SUM(damage) > 500 AND SUM(kills) >= 8)\n" +
+				"SELECT SUM(kills)\n" +
+				"FROM game_player_stats INNER JOIN games ON game_player_stats.game_id = games.id INNER JOIN teams ON games.team_id = teams.id INNER JOIN qualified_games ON game_player_stats.game_id = qualified_games.game_id \n" +
+				"WHERE teams.name = 'Isaac, Cody'\n" +
+				"GROUP BY teams.name",
+		},
+		{
 			name:  "Mixed WHERE with game scope and summary filter",
 			input: "show kills for team ic where g:damage > 500 and kills > 5",
 			expected: "WITH qualified_games as (SELECT games.id as game_id FROM game_player_stats INNER JOIN games ON game_player_stats.game_id = games.id INNER JOIN teams ON games.team_id = teams.id \n" +
