@@ -9,6 +9,12 @@ tasks:
     cmds:
       - cd compiler && antlr4 -Dlanguage=Go -o parser -visitor -no-listener pgql.g4
 
+  build-wasm:
+    desc: Builds the WASM package and puts it in the next js project
+    cmds:
+      - GOOS=js GOARCH=wasm go build -o ../pubg-stats/public/grainql.wasm ./wasm
+      - cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" ../pubg-stats/public/
+
   test:
     desc: Run tests. Usage -> task test -- [package_path]
     summary: |
