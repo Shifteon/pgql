@@ -6,22 +6,22 @@ The following statement has a low specificity, and thus it is coarse grained. Al
 ```SQL
 -- This statement operates at the "player" grain
 SHOW assists
-FOR player "Ben"
+FOR player ben
 ```
 You can make it more specific and refine the level of grain slightly with the `BY` clause.
 ```SQL
 -- This statement operates at the "player, team" grain
 SHOW assists
-FOR player "Ben"
+FOR player ben
 BY team
 ```
 This statement is less coarse than the previous, but it is still coarse and thus data will be aggregated. The difference being that now you will see the total assists for Ben per team that he is on rather than his total assists across all teams.
 
-We can make the statement fine-grained, where we operate at a single stat level without aggregation, by using `BY game` on the above statement. Any grouping of `player` and `game` will cause a statement to be fine-grained. e.g. `FOR player "Ben" by game` or `FOR team "Isaac, Cody" by player and game`. So to make the above statement fine-grained, we would do
+We can make the statement fine-grained, where we operate at a single stat level without aggregation, by using `BY game` on the above statement. Any grouping of `player` and `game` will cause a statement to be fine-grained. e.g. `FOR player ben by game` or `FOR team ic by player, game`. So to make the above statement fine-grained, we would do
 ```SQL
 -- This statement operates at the game stat grain. This is as fine as it gets and the only level without aggregation
 SHOW assists
-FOR player "Ben"
+FOR player ben
 BY team, game
 ```
 Now we will see the raw number of assists Ben got for each team for each game. That is going to be a lot of data. When working with a fine-grained statement you will likely want to use the `WHERE` clause to filter to only the data you want to see. More about the `WHERE` clause in its file.

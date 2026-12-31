@@ -6,7 +6,7 @@ Additionally, you can utilize a sequential function. The only supported sequenti
 Example `SHOW` clause:
 ```SQL
 SHOW kills
-FOR team "Isaac, Cody, Trenton, Ben"
+FOR team ictb
 ```
 
 ## Measures
@@ -24,9 +24,6 @@ In a coarse-grained statement, you can utilize aggregate functions such as `AVER
 ```SQL
 SHOW AVERAGE DAMAGE, TOTAL KILLS
 ```
-
-## Dimensions
-Although rarely needed, you can specify a dimension in your `SHOW` clause. Maybe
 
 ## Expressions
 Any expression can be used within the `SHOW` clause. When using an expression, you must wrap it in parentheses and immediately follow with an identifier. The result of the statement will use the identifier as the column name.

@@ -14,7 +14,7 @@ E.G.
 - Team Player Game
 etc...
 
-Most combinations will still be coarse-grained, there is still aggregation. Any combination of Player and Game however, will be fine-grained. A fine-grained statement is about as specific as you can get. It works at the game stat level and no aggregation occurs. Let's look at some real work examples of grain in action.
+Most combinations will still be coarse-grained, there is still aggregation. Any combination of Player and Game however, will be fine-grained. A fine-grained statement is about as specific as you can get. It works at the game stat level and no aggregation occurs. Let's look at some real examples of grain in action.
 
 ```SQL
 -- This is coarse-grained. Kills will be an aggregated total for the team

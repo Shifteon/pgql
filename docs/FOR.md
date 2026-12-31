@@ -2,16 +2,16 @@
 The `FOR` clause is always the second clause in the statement. It is where you specify the group you want to get data for. The only two groups that can be in the `FOR` are `team` and `player`. The `FOR` clause is where the granularity of a statement starts. You can start at either the `team` or the `player` grain.
 
 ## Team
-When you use `team` you must immediately follow the keyword with the name of the team you want to use.
+When you use `team` you must immediately follow the keyword with the short name of the team you want to use.
 ```SQL
-FOR team "Isaac, Cody, Trenton"
+FOR team ictb
 ```
 This will put your statement into the `team` grain and everything specified in the `SHOW` clause will be implicitly aggregated at the `team` level. All values will be for the `team` you specified. You can further adjust the grain of the statement via the `BY` clause. You can not use the dimension in the `FOR` clause again in the `BY` clause. More info about the `BY` clause will be in the `BY` file.
 
 ## Player
 When you use `player` you must immediately follow the keyword with the name of the player you want to use.
 ``` SQL
-FOR player "Ben"
+FOR player ben
 ```
 This will put your statement into the `player` grain and everything specified in the `SHOW` clause will be implicitly aggregated at the `player` level. All values will be for the `player` you specified.
 

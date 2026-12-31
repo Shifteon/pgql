@@ -1,5 +1,5 @@
 # Sequential Functions
-The first thing that should be said about sequential functions, is that they only work at the game grain. That is because a sequential function works sequentially across games. What I need to figure out is if they work and the player game grain. What I am thinking is like yes, but technically they are kinda working at the game grain still its just that there are player buckets.
+The first thing that should be said about sequential functions, is that they only work at the game grain. That is because a sequential function works sequentially across games. What I need to figure out is if they work at the player game grain. What I am thinking is likely yes, but technically they are kinda working at the game grain still its just that there are player buckets.
 
 ```sql
 show running kills
